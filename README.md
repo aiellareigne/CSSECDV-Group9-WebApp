@@ -38,10 +38,10 @@ The application enforces strict privilege separation across three distinct user 
 ---
 
 ## The Tech Stack
-* **[Add Frontend Framework]** *(e.g., React, Next.js, Vue, or Vanilla HTML/CSS/JS)*
-* **[Add Backend Framework]** *(e.g., Node.js/Express, Django, Laravel, or Spring Boot)*
-* **[Add Database]** *(e.g., PostgreSQL, MySQL, or MongoDB)*
-* **[Add Security/Auth Libraries]** *(e.g., bcrypt/Argon2, JWT/express-session, Zod/Joi, Helmet)*
+* **[WIP Add Frontend Framework]**
+* **[WIP Add Backend Framework]**
+* **[WIP Add Database]**
+* **[WIP Add Security/Auth Libraries]**
 
 ---
 
@@ -63,15 +63,3 @@ The application enforces strict privilege separation across three distinct user 
 ## Development Documentation
 * **[Architecture & Threat Model Diagram]:** *[Link or embed diagram showing request flow, RBAC checks, and audit logger]*
 * **[Local Setup Instructions]:**
-  ```bash
-  # 1. Clone the repository
-  git clone <repository-url>
-
-  # 2. Install dependencies
-  npm install
-
-  # 3. Configure environment variables (.env)
-  cp .env.example .env
-
-  # 4. Run database migrations and start server
-  npm run dev
