@@ -1,39 +1,70 @@
-require("dotenv").config();
-if (!process.env.SESSION_SECRET ||
-    process.env.SESSION_SECRET.length < 32) {
-    throw new Error("SESSION_SECRET is missing or too short.");
+// ==================================================
+// ENVIRONMENT VALIDATION
+// ==================================================
+
+if (
+    !process.env.SESSION_SECRET ||
+    process.env.SESSION_SECRET.length < 32
+) {
+    throw new Error(
+        "SESSION_SECRET is missing or too short."
+    );
 }
 
 if (!process.env.MONGODB_URI) {
-    throw new Error("MONGODB_URI is not configured.");
+    throw new Error(
+        "MONGODB_URI is not configured."
+    );
 }
 
+// ==================================================
+// DEPENDENCIES
+// ==================================================
+
 const express = require("express");
-const configureSession = require("./config/session");
 const cookieParser = require("cookie-parser");
 const { engine } = require("express-handlebars");
-const mongoose = require("mongoose");
 const fileUpload = require("express-fileupload");
 const path = require("node:path");
+
+// ==================================================
+// CONFIGURATION IMPORTS
+// ==================================================
+
+const configureSession = require("./config/session");
+
+// ==================================================
+// ROUTE IMPORTS
+// ==================================================
 
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const postRoutes = require("./routes/postRoutes");
 const commentRoutes = require("./routes/commentRoutes");
 const communityRoutes = require("./routes/communityRoutes");
-const {
-    initializeCommunities
-} = require("./services/communityService");
+
+// ==================================================
+// INITIALIZE EXPRESS
+// ==================================================
 
 const app = express();
 
 // ==================================================
-// APPLICATION CONFIGURATION
+// APPLICATION MIDDLEWARE
 // ==================================================
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, "public")));
+
+app.use(express.urlencoded({
+    extended: true
+}));
+
+app.use(express.static(
+    path.join(__dirname, "public")
+));
+
+// Temporary file upload configuration.
+// Secure file validation will be implemented later.
 
 app.use(
     fileUpload({
@@ -50,17 +81,8 @@ app.use(
 // ==================================================
 
 app.use(configureSession());
+
 app.use(cookieParser());
-
-// ==================================================
-// ROUTE CONFIGURATION
-// ==================================================
-
-app.use("/", authRoutes);
-app.use("/", userRoutes);
-app.use("/", postRoutes);
-app.use("/", commentRoutes);
-app.use("/", communityRoutes);
 
 // ==================================================
 // HANDLEBARS CONFIGURATION
@@ -85,7 +107,13 @@ app.engine(
                     return "N/A";
                 }
 
-                return new Date(date)
+                const parsedDate = new Date(date);
+
+                if (Number.isNaN(parsedDate.getTime())) {
+                    return "N/A";
+                }
+
+                return parsedDate
                     .toISOString()
                     .split("T")[0];
             }
@@ -101,30 +129,17 @@ app.set(
 );
 
 // ==================================================
-// DATABASE CONNECTION AND SERVER STARTUP
+// ROUTE CONFIGURATION
 // ==================================================
 
-const PORT = Number(process.env.PORT || 3000);
+app.use("/", authRoutes);
+app.use("/", userRoutes);
+app.use("/", postRoutes);
+app.use("/", commentRoutes);
+app.use("/", communityRoutes);
 
-async function start() {
-    try {
-        await mongoose.connect(process.env.MONGODB_URI);
+// ==================================================
+// EXPORT APPLICATION
+// ==================================================
 
-        console.log("Connected to MongoDB.");
-
-        await initializeCommunities();
-
-        app.listen(PORT, "127.0.0.1", () => {
-            console.log(`Listening to port ${PORT}`);
-        });
-
-    } catch (error) {
-        console.error("Startup failed:", error.name);
-
-        process.exitCode = 1;
-
-        await mongoose.disconnect();
-    }
-}
-
-start();
+module.exports = app;
