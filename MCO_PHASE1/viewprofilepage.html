@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<title>Profile Page</title>
+	<link rel="icon" type="image/png" href="logo.png">
+	<link rel="stylesheet" href="design.css">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@100..900&display=swap">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,1,0&icon_names=search" />
+</head>
+
+<body>
+	<!-- Header -->
+    <header>
+		<div class="logoname">
+			<img class="logo" src="logo.png" alt="AnimoMeet Logo">
+			<h1 class="sitetext">AnimoMeet</h1>
+		</div>
+		<form>
+			<div class="searchbar">
+				<span class="searchicon material-symbols-outlined">search</span>
+				<input class="searchinput" type="search" name="" id="" placeholder="Search AnimoMeet">
+			</div>
+		</form>
+		<div class="options">
+			<a class="create" href="createpostpage.html">Create</a>
+			<div class="notifdd">
+				<img class="notif" src="notifications.png">
+				<div class="notiftext">
+					<a href="viewpostpage.html">
+						<div class="postheader">
+							<img class="profilepic" src="sampleprofile.jpg" alt="Profile Picture">
+							<div class="userinfo">
+								<span class="username">This_is_AllenChavez</span> |
+								<span class="posttime">10 min. ago</span>
+							</div>
+						</div>
+					</a>
+					<a href="viewpostpage.html">
+						<div class="postheader">
+							<img class="profilepic" src="sampleuser4.jpg" alt="Profile Picture">
+							<div class="userinfo">
+								<span class="username">BreadPoweredHuman</span> |
+								<span class="posttime">49 min. ago</span>
+							</div>
+						</div>
+					</a>
+					<a href="viewpostpage.html">
+						<div class="postheader">
+							<img class="profilepic" src="sampleuser5.jpg" alt="Profile Picture">
+							<div class="userinfo">
+								<span class="username">HeLlO_wOrLd</span> |
+								<span class="posttime">1 hr. ago</span>
+							</div>
+						</div>
+					</a>
+				</div>
+			</div>
+			<div class="profdd">
+				<img class="profile" src="account.png">
+				<div class="profoptions">
+					<a href="viewprofilepage.html">Profile</a>
+					<a href="loginpage.html">Log-out</a>
+				</div>
+			</div>
+		</div>
+    </header>
+	
+	<!-- Side Panel -->
+	<aside>
+		<!-- Navigation -->
+		<nav>
+			<h1 class="navitext">Navigation Bar</h1>
+			<div class="navcontainer">
+				<a class="navbox" href="mainpage.html">
+					<img src="home.png" alt="home Logo">
+					<div>Home</div>
+				</a>
+				<a class="navbox" href="trendingpage.html">
+					<img src="trending.png" alt="trending Logo">
+					<div>Trending</div>
+				</a>
+				<a class="navbox" href="explorepage.html">
+					<img src="explore.png" alt="explore Logo">
+					<div>Explore</div>
+				</a>
+			</div>
+		</nav>
+		
+		<!-- Community -->
+		<div class="communities">
+			<h1 class="commtext">Communities</h1>
+			<div class="commcontainer">
+				<a class="commbox" href="viewcommpage.html">
+					<img src="computerstudies.png" alt="comsci">
+					<div>a/Computer Studies</div>
+				</a>
+				<a class="commbox" href="viewcommpage.html">
+					<img src="science.png" alt="sci">
+					<div>a/Science</div>
+				</a>
+				<a class="commbox" href="viewcommpage.html">
+					<img src="engineering.jpg" alt="engi">
+					<div>a/Engineering</div>
+				</a>
+				<a class="commbox" href="viewcommpage.html">
+					<img src="liberalarts.jpg" alt="libart">
+					<div>a/Liberal Arts</div>
+				</a>
+				<a class="commbox" href="viewcommpage.html">
+					<img src="business.jpg" alt="busi">
+					<div>a/Business</div>
+				</a>
+				<a class="commbox" href="viewcommpage.html">
+					<img src="economics.jpg" alt="econ">
+					<div>a/Economics</div>
+				</a>
+				<a class="commbox" href="viewcommpage.html">
+					<img src="law.png" alt="law">
+					<div>a/Law</div>
+				</a>
+				<a class="commbox" href="viewcommpage.html">
+					<img src="education.png" alt="educ">
+					<div>a/Education</div>
+				</a>
+			</div>
+		</div>
+	</aside>
+	
+	<!-- Main Content -->
+	<main class="feedpage">
+		<div class="viewprof">
+			<div class="profpanel">
+				<div class="userinfo">
+					<img class="userpic" src="sampleprofile.jpg" alt="sampleprofile">
+					<div class="usernameid">
+						<div class="username">Allen Chavez</div>
+						<div class="userid">id/This_is_AllenChavez</div>
+					</div>
+				</div>
+				<a href="editprofilepage.html">Edit</a>
+			</div>
+			
+			<div class="userdetails">
+				<div class="datejoin">Date Joined: <span class="userdatejoin">07/19/2015<span></div>
+				<p class="userdesc">
+					A digital wanderer lost in the depths of memes, tech, and late-night caffeine-fueled rabbit holes. Glitching through reality one post at a time. 🤖✨
+					Cartographer of imaginary worlds, seeker of lost lore, and occasional dungeon master. If there's a hidden treasure in the comments, I’ll find it. 🗺️✨
+					A whisper in the void. A glitch in the system. Just passing through… or am I? 🌑🕶️
+					Runs entirely on carbs and questionable life choices. Will upvote for snacks. 🍞😂
+				</p>
+			</div>
+		</div>
+		
+		<div class="useractions">
+			<button id="viewpostbutton">Posts</button>
+			<button id="viewcommentbutton">Comments</button>
+		</div>
+		
+		<!-- viewuserpost should automatically be shown upon clicking user profile and the .viewusercomment is hidden,
+		using javascript, when the comments button is clicked, hide the .viewuserpost and unhide the .viewusercomment.
+		They should share the same space -->
+		<div id="viewuserpost">
+			<div class="maincontainer">
+				<div class="mainbox">
+					<div class="postheader">
+						<img class="profilepic" src="sampleprofile.jpg" alt="Profile Picture">
+						<div class="userinfo">
+							<a href="viewprofilepage.html"><span class="username">This_is_AllenChavez</span></a> |
+							<a href="viewpostpage.html"><span class="posttime">10 min. ago</span></a> |
+							<a href="viewcommpage.html"><span class="commname">a/Computer Studies</span></a>
+						</div>
+					</div>
+					<div class="postcontent">
+						<a href="viewpostpage.html"><h2 class="posttitle">Review on profs - CCS</h2></a>
+						<p class="posttext">
+							Hi! How are these profs when regards to teaching, grading and workload? Tyia!<br><br>
+							Ccprog2 - Tiam-Lee, Thomas<br>
+							Ccdstru - Soriano, Gary<br>
+							Ccicomp - Cempron, Jonathan<br>
+							Lcfilia - Sison-Buban, Raquel<br>
+							Pe1crdo - Tapang, Margarita<br>
+						</p>
+					</div>
+					<div class="postactions">
+						<button class="postbutton"><span class="upvotes">9</span> | Up Vote</button>
+						<button class="postbutton"><span class="downvotes">0</span> | Down Vote</button>
+						<button class="postbutton" onclick="toggleComments(this)">Comments</button>
+					</div>
+					<div class="postcomsec" style="display: none;">
+						<form class="commentform">
+							<input class="cbox" type="text" id="textbox" name="textbox" placeholder="What's on your mind?">
+							<button class="submitcomment" type="submit">Comment</button>
+						</form>
+						<div class="commentsec">
+							<div class="comment">
+								<div class="postheader">
+									<img class="profilepic" src="sampleprofile.jpg" alt="Profile Picture">
+									<div class="userinfo">
+										<a href="viewprofilepage.html"><span class="username">GlitchInTheMeme</span></a> |
+										<a href="viewcommentpage.html"><span class="posttime">7 min. ago</span></a>
+									</div>
+								</div>
+								<a href="viewcommentpage.html"><div class="posttext">
+									had sir jonathan cempron before (but not during ccicomp). boring sya magturo lalo na pag online, but he grades fairly high. ccicomp is a pretty light subject so saks lang ung workload compared sa iba mong subs na itatake ngayon.
+								</div></a>
+								<div class="postactions">
+									<button class="postbutton"><span class="upvotes">3</span> | Up Vote</button>
+									<button class="postbutton"><span class="downvotes">0</span> | Down Vote</button>
+									<button class="postbutton" onclick="toggleComments(this)">Reply</button>
+								</div>
+								<div class="postcomsec" style="display: none;">
+									<form class="replyform">
+										<input class="cbox" type="text" id="textbox" name="textbox" placeholder="What's on your mind?">
+										<button class="submitcomment" type="submit">Reply</button>
+									</form>
+									<div class="commentsec">
+										<div class="comment">
+											<div class="postheader">
+												<img class="profilepic" src="sampleprofile.jpg" alt="Profile Picture">
+												<div class="userinfo">
+													<a href="viewprofilepage.html"><span class="username">MysticMapmaker</span></a> |
+													<a href="viewcommentpage.html"><span class="posttime">6 min. ago</span></a>
+												</div>
+											</div>
+											<a href="viewcommentpage.html"><div class="posttext">
+												personally think he grades fair rather than high but thats just based on my exp
+											</div></a>
+											<div class="postactions">
+												<button class="postbutton"><span class="upvotes">0</span> | Up Vote</button>
+												<button class="postbutton"><span class="downvotes">0</span> | Down Vote</button>
+												<button class="postbutton" onclick="toggleComments(this)">Reply</button>
+											</div>
+											<div class="postcomsec" style="display: none;">
+												<form class="replyform">
+													<input class="cbox" type="text" id="textbox" name="textbox" placeholder="What's on your mind?">
+													<button class="submitcomment" type="submit">Reply</button>
+												</form>		
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+							<div class="comment">
+								<div class="postheader">
+									<img class="profilepic" src="sampleprofile.jpg" alt="Profile Picture">
+									<div class="userinfo">
+										<a href="viewprofilepage.html"><span class="username">MysticMapmaker</span></a> |
+										<a href="viewcommentpage.html"><span class="posttime">4 min. ago</span></a>
+									</div>
+								</div>
+								<a href="viewcommentpage.html"><div class="posttext">
+									had ms. sison-buban for lcfilia and she doesnt teach much bc its more on group presentations and outputs kaya you have to make sure that you have good groupmates. she might also ask questions about ur presentation afterwards. mabait naman sya tho and i got a 3.5 from her! 4 is attainable! :)
+								</div></a>
+								<div class="postactions">
+									<button class="postbutton"><span class="upvotes">2</span> | Up Vote</button>
+									<button class="postbutton"><span class="downvotes">1</span> | Down Vote</button>
+									<button class="postbutton" onclick="toggleComments(this)">Reply</button>
+								</div>
+								<div class="postcomsec" style="display: none;">
+									<form class="replyform">
+										<input class="cbox" type="text" id="textbox" name="textbox" placeholder="What's on your mind?">
+										<button class="submitcomment" type="submit">Reply</button>
+									</form>
+								</div>
+							</div>
+							<div class="comment">
+								<div class="postheader">
+									<img class="profilepic" src="sampleprofile.jpg" alt="Profile Picture">
+									<div class="userinfo">
+										<a href="viewprofilepage.html"><span class="username">ShadowSyntax</span></a> |
+										<a href="viewcommentpage.html"><span class="posttime">0 min. ago</span></a>
+									</div>
+								</div>
+								<a href="viewcommentpage.html"><div class="posttext">
+									I got sir Gary for ccprog1 and he was amazing! Super friendly prof and very considerate din when it comes to late submissions and all (as long as valid ang reason and you provide some sort of proof). 
+									Magaling siya magturo but back then, parang napansin ko lang na there were some concepts na hindi niya natuturo fully sa amin.. As for activities back then, open siya for submission the whole term (idk if he still does it like that though). I'd rate him a good 8/10.<br><br>
+									I had miss Tapang too and she's super nice! Idk if pe1crdo is same as geftwel pero back then, if may mga moves that her students were struggling with, tinuturuan niya talaga one-on-one and if mahirap talaga yung difficulty, 
+									she modifies the steps to make it easier for everyone. Super galing siya magturo and super fun ng classes niya hahaha. You'll get high grades from her as long as mapakita mo na nag eeffort ka talaga :) (oh she gives plus points if you recite too during the start of the class). Solid 10/10
+								</div></a>
+								<div class="postactions">
+									<button class="postbutton"><span class="upvotes">0</span> | Up Vote</button>
+									<button class="postbutton"><span class="downvotes">0</span> | Down Vote</button>
+									<button class="postbutton" onclick="toggleComments(this)">Reply</button>
+								</div>
+								<div class="postcomsec" style="display: none;">
+									<form class="replyform">
+										<input class="cbox" type="text" id="textbox" name="textbox" placeholder="What's on your mind?">
+										<button class="submitcomment" type="submit">Reply</button>
+									</form>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div> 
+		
+		<div id="viewusercomment">
+			<div class="commentsec">
+				<div class="comment">
+					<div class="postheader">
+						<img class="profilepic" src="sampleprofile.jpg" alt="Profile Picture">
+						<div class="userinfo">
+							<a href="viewprofilepage.html"><span class="username">This_is_AllenChavez</span></a> |
+							<span class="posttime">2 hr. ago</span>
+						</div>
+					</div>
+					<a href="viewcommentpage.html"><div class="posttext">
+						A lot of my batchmates went through it, masters class just overlaps your BS classes in some days. Obviously there is some additional effort needed but its good to already finish your MS for your 4 year stay in school.<br><br>
+						The last legs of the BS degree is not quite taxing, we mainly worried about thesis.
+					</div></a>
+					<div class="postactions">
+						<button class="postbutton"><span class="upvotes">152</span> | Up Vote</button>
+						<button class="postbutton"><span class="downvotes">0</span> | Down Vote</button>
+						<button class="postbutton" onclick="toggleComments(this)">Reply</button>
+					</div>
+					<div class="postcomsec" style="display: none;">
+						<form class="replyform">
+							<input class="cbox" type="text" id="textbox" name="textbox" placeholder="What's on your mind?">
+							<button class="submitcomment" type="submit">Reply</button>
+						</form>
+						<div class="commentsec">
+							<div class="comment">
+								<div class="postheader">
+									<img class="profilepic" src="sampleprofile.jpg" alt="Profile Picture">
+									<div class="userinfo">
+										<a href="viewprofilepage.html"><span class="username">HeLlO_wOrLd</span></a> |
+										<a href="viewcommentpage.html"><span class="posttime">1 hr. ago</span></a>
+									</div>
+								</div>
+								<a href="viewcommentpage.html"><div class="posttext">
+									This was very helpful. I'll take it into consideration. Thank you so much!
+								</div></a>
+								<div class="postactions">
+									<button class="postbutton"><span class="upvotes">3</span> | Up Vote</button>
+									<button class="postbutton"><span class="downvotes">0</span> | Down Vote</button>
+									<button class="postbutton" onclick="toggleComments(this)">Reply</button>
+								</div>
+								<div class="postcomsec" style="display: none;">
+									<form class="replyform">
+										<input class="cbox" type="text" id="textbox" name="textbox" placeholder="What's on your mind?">
+										<button class="submitcomment" type="submit">Reply</button>
+									</form>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="comment">
+					<div class="postheader">
+						<img class="profilepic" src="sampleprofile.jpg" alt="Profile Picture">
+						<div class="userinfo">
+							<a href="viewprofilepage.html"><span class="username">This_is_AllenChavez</span></a> |
+							<a href="viewcommentpage.html"><span class="posttime">3 hr. ago</span></a>
+						</div>
+					</div>
+					<a href="viewcommentpage.html"><div class="posttext">
+						I’m also trying to make the switch! I’d recommend learning Python if you haven’t already—most data science work revolves around it. Try to get familiar with libraries like Pandas, NumPy, and Scikit-learn, and consider doing some Kaggle competitions to build your portfolio.
+					</div></a>
+					<div class="postactions">
+						<button class="postbutton"><span class="upvotes">102</span> | Up Vote</button>
+						<button class="postbutton"><span class="downvotes">5</span> | Down Vote</button>
+						<button class="postbutton" onclick="toggleComments(this)">Reply</button>
+					</div>
+					<div class="postcomsec" style="display: none;">
+						<form class="replyform">
+							<input class="cbox" type="text" id="textbox" name="textbox" placeholder="What's on your mind?">
+							<button class="submitcomment" type="submit">Reply</button>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</main>
+	
+	<script src="script.js"></script>
+</body>
+</html>
