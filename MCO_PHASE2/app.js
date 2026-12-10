@@ -9,7 +9,7 @@ if (!process.env.MONGODB_URI) {
 }
 
 const express = require("express");
-const session = require("express-session");
+const configureSession = require("./config/session");
 const cookieParser = require("cookie-parser");
 const { engine } = require("express-handlebars");
 const mongoose = require("mongoose");
@@ -49,18 +49,12 @@ app.use(
 // SESSION CONFIGURATION
 // ==================================================
 
-// Temporary session configuration.
-// This will be replaced during authentication hardening.
-
-app.use(
-    session({
-        secret: process.env.SESSION_SECRET,
-        resave: false,
-        saveUninitialized: false
-    })
-);
-
+app.use(configureSession());
 app.use(cookieParser());
+
+// ==================================================
+// ROUTE CONFIGURATION
+// ==================================================
 
 app.use("/", authRoutes);
 app.use("/", userRoutes);
