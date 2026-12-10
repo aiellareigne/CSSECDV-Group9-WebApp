@@ -1,37 +1,108 @@
-<div class="comment">
+<div class="comment" id="comment-{{this._id}}">
+
+    <!-- Comment Header -->
     <div class="postheader">
-        <img class="profilepic" src="{{this.user_id.user_pfp}}" alt="Profile Picture">
+
+        <a href="/profile/{{this.user_id._id}}">
+            <img
+                class="profilepic"
+                src="{{this.user_id.user_pfp}}"
+                alt="Profile Picture"
+            >
+        </a>
+
         <div class="userinfo">
+
             <a href="/profile/{{this.user_id._id}}">
-                <span class="username">{{this.user_id.user_name}}</span>
-            </a> |
-            <span class="posttime">{{this.create_time}}</span>
+                <span class="username">
+                    {{this.user_id.user_name}}
+                </span>
+            </a>
+
+            |
+
+            <span class="posttime">
+                {{this.create_time}}
+            </span>
+
         </div>
+
     </div>
 
-    <div class="posttext">{{this.comment_content}}</div>
+    <!-- Comment Content -->
+    <div class="posttext">
+        {{this.comment_content}}
+    </div>
 
+    <!-- Comment Actions -->
     <div class="postactions">
-        <button class="postbutton"><span class="upvotes">{{this.upvotes}}</span> | Up Vote</button>
-        <button class="postbutton"><span class="downvotes">{{this.downvotes}}</span> | Down Vote</button>
-        <button class="postbutton" onclick="toggleComments(this)">Comments</button>
+
+        <button class="postbutton" type="button">
+            <span class="upvotes">{{this.upvotes}}</span>
+            | Up Vote
+        </button>
+
+        <button class="postbutton" type="button">
+            <span class="downvotes">{{this.downvotes}}</span>
+            | Down Vote
+        </button>
+
+        <button
+            class="postbutton"
+            type="button"
+            onclick="toggleComments(this)"
+        >
+            Reply
+        </button>
+
     </div>
 
-    <!-- Reply Form -->
+    <!-- Reply Form (Hidden Initially) -->
     <div class="postcomsec" style="display: none;">
-        <form class="replyform" action="/comment" method="POST">
-            <input type="hidden" name="parent_id" value="{{this._id}}">
-            <input class="cbox" type="text" name="textbox" placeholder="What's on your mind?">
-            <button class="submitcomment" type="submit">Comment</button>
+
+        <form
+            class="replyform"
+            action="/submit-comment"
+            method="POST"
+        >
+
+            <input
+                type="hidden"
+                name="ref_id"
+                value="{{this._id}}"
+            >
+
+            <input
+                class="cbox"
+                type="text"
+                name="content"
+                placeholder="Write a reply..."
+                maxlength="2000"
+                required
+            >
+
+            <button
+                class="submitcomment"
+                type="submit"
+            >
+                Reply
+            </button>
+
         </form>
 
-        <!-- Nested Replies -->
-        {{#if this.comments.length}}
-            <div class="commentsec">
-                {{#each this.comments}}
-                    {{> commentPartial}}
-                {{/each}}
-            </div>
-        {{/if}}
     </div>
+
+    <!-- Nested Comments (Always Visible) -->
+    {{#if this.comments}}
+
+        <div class="nested-comments">
+
+            {{#each this.comments}}
+                {{> commentPartial}}
+            {{/each}}
+
+        </div>
+
+    {{/if}}
+
 </div>

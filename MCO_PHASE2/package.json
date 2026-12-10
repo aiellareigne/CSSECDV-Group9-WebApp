@@ -4,24 +4,31 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "connect-flash": "^0.1.1",
-    "connect-mongo": "^5.1.0",
+    "connect-mongo": "^6.0.0",
     "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "express-fileupload": "^1.5.1",
-    "express-handlebars": "^8.0.1",
+    "express-handlebars": "^10.0.1",
+    "express-rate-limit": "^8.7.5",
     "express-session": "^1.18.1",
     "express-validator": "^7.2.1",
-    "hbs": "^4.2.0",
-    "mongoose": "^8.11.0",
-    "path": "^0.12.7"
+    "helmet": "^9.0.0",
+    "mongoose": "^9.13.4",
+    "sharp": "^0.35.6"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true
   }
 }

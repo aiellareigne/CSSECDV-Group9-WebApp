@@ -29,7 +29,7 @@
             <div class="profdd">
                 <img class="profile" src="/pictures/account.png">
                 <div class="profoptions">
-                    <a href="/profile">Profile</a>
+                    <a href="/profile/{{this.user_id.id}}">Profile</a>
                     {{#if user}}
                         <a href="/logout">Log-out</a>
                     {{else}}
@@ -87,7 +87,7 @@
                         <img class="profilepic" src="{{this.user_id.user_pfp}}" alt="Profile Picture">
                         <div class="userinfo">
                             <a href="/profile"><span class="username">{{this.user_id.user_name}}</span></a> |
-                            <a href="viewpostpage.html"><span class="posttime">{{this.create_time}}</span></a> |
+                            <a href="/view-post/{{this._id}}"><span class="posttime">{{this.create_time}}</span></a> |
                             <a href="/community/{{this.community_name}}"><span class="commname">a/{{this.community_name}}</span></a>
                         </div>
                     </div>

@@ -87,7 +87,9 @@
                 </div>
             </div>
 
-            <a href="/profile/edit">Edit</a>
+            {{#if isOwnProfile}}
+                <a href="/profile/edit">Edit</a>
+            {{/if}}
 		</div>
 		
 		<div class="userdetails">

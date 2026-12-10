@@ -106,9 +106,27 @@
                         </div>
 
                         <div class="postcomsec" style="display: none;">
-                            <form class="commentform">
-                                <input class="cbox" type="text" id="textbox" name="textbox" placeholder="What's on your mind?">
-                                <button class="submitcomment" type="submit">Comment</button>
+                            <form class="commentform" action="/submit-comment" method="POST">
+
+                                <input
+                                    type="hidden"
+                                    name="ref_id"
+                                    value="{{this._id}}"
+                                >
+
+                                <input
+                                    class="cbox"
+                                    type="text"
+                                    name="content"
+                                    placeholder="What's on your mind?"
+                                    maxlength="2000"
+                                    required
+                                >
+
+                                <button class="submitcomment" type="submit">
+                                    Comment
+                                </button>
+
                             </form>
 
                             <div class="commentsec">
