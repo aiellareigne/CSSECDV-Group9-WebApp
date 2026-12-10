@@ -36,8 +36,20 @@
 				<label for="agreement">I agree to the User Agreement and Privacy Policy</label><br><br>
 
 				<input class="tbox" type="email" id="email" name="email" value="{{formData.email}}" placeholder="Email"><br>
-                <input class="tbox" type="password" id="password" name="password" placeholder="Password"><br>
-				<input class="tbox" type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm Password"><br>
+
+				<div class="password-requirements">
+					<p>Password must contain:</p>
+					<ul>
+						<li>At least 12 characters</li>
+						<li>At least one uppercase letter</li>
+						<li>At least one lowercase letter</li>
+						<li>At least one number</li>
+						<li>At least one special character</li>
+					</ul>
+					<p>Maximum password size: 72 UTF-8 bytes.</p>
+				</div>
+                <input class="tbox" type="password" id="password" name="password" placeholder="Password" minlength="12" required><br>
+				<input class="tbox" type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm Password" minlength="12", required><br>
 
 				<button type="submit">Register</button>
 			</form>

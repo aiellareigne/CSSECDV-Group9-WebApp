@@ -1,4 +1,8 @@
-const bcrypt = require("bcrypt");
+const {
+    validatePassword,
+    hashPassword,
+    verifyPassword
+} = require("../services/passwordService");
 const User = require("../models/User");
 
 // ==================================================
@@ -21,7 +25,20 @@ const login = async (req, res) => {
     const { email, password } = req.body;
 
     try {
-        const user = await User.findOne({ email });
+
+        if (
+            typeof email !== "string" ||
+            typeof password !== "string" ||
+            !email.trim() ||
+            !password ||
+            Buffer.byteLength(password, "utf8") > 72
+        ) {
+            return res.status(400).render("loginpage", {
+                error: "Invalid credentials. Please try again."
+            });
+        }
+        
+        const user = await User.findOne({ email }).select("+password");
 
         if (!user) {
             return res.render("loginpage", {
@@ -29,7 +46,7 @@ const login = async (req, res) => {
             });
         }
 
-        const isPasswordValid = await bcrypt.compare(
+        const isPasswordValid = await verifyPassword(
             password,
             user.password
         );
@@ -121,15 +138,13 @@ const register = async (req, res) => {
             });
         }
 
-        // Basic password validation.
-        // Strong password policy will be implemented under R5.
+        // Validate password strength.
 
-        if (
-            password.length < 8 ||
-            Buffer.byteLength(password, "utf8") > 72
-        ) {
+        const passwordValidation = validatePassword(password);
+
+        if (!passwordValidation.valid) {
             return res.status(400).render("registerpage", {
-                error: "Password must contain at least 8 characters."
+                error: passwordValidation.errors.join(" ")
             });
         }
 
@@ -143,7 +158,7 @@ const register = async (req, res) => {
 
         // Hash the password.
 
-        const hashedPassword = await bcrypt.hash(password, 10);
+        const hashedPassword = await hashPassword(password);
 
         // Public registration MUST create Students only.
         // Never accept security-related fields from req.body.

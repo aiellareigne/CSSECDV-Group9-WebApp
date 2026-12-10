@@ -777,6 +777,17 @@ button.submitcomment {
 	background-size: cover;
 }
 
+.password-requirements {
+    font-size: 13px;
+    color: #666;
+    margin: 10px 0;
+    line-height: 1.5;
+}
+
+.password-requirements ul {
+    padding-left: 20px;
+}
+
 .signinpanel {
 	background-color: #00713D;
 	border-radius: 14px;
