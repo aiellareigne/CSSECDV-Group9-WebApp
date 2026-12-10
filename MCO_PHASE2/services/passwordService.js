@@ -7,6 +7,8 @@ const bcrypt = require("bcrypt");
 const SALT_ROUNDS = 12;
 const MIN_PASSWORD_LENGTH = 12;
 const MAX_PASSWORD_BYTES = 72;
+const PASSWORD_HISTORY_LIMIT = 3;
+const MIN_PASSWORD_AGE_MS = 24 * 60 * 60 * 1000;
 
 // ==================================================
 // VALIDATE PASSWORD STRENGTH
@@ -101,11 +103,82 @@ const verifyPassword = async (password, hashedPassword) => {
 };
 
 // ==================================================
-// EXPORT SERVICE FUNCTIONS
+// PASSWORD REUSE PREVENTION
 // ==================================================
+
+const isPasswordReused = async (
+    password,
+    currentHash,
+    passwordHistory = []
+) => {
+
+    const hashes = [
+        currentHash,
+        ...passwordHistory
+    ];
+
+    for (const hash of hashes) {
+
+        const matches = await verifyPassword(
+            password,
+            hash
+        );
+
+        if (matches) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
+// ==================================================
+// MINIMUM PASSWORD AGE
+// ==================================================
+
+const checkPasswordAge = (
+    passwordChangedAt,
+    now = Date.now()
+) => {
+
+    if (!passwordChangedAt) {
+        return {
+            allowed: false,
+            remainingHours: null
+        };
+    }
+
+    const changedAt = new Date(
+        passwordChangedAt
+    ).getTime();
+
+    if (!Number.isFinite(changedAt)) {
+        return {
+            allowed: false,
+            remainingHours: null
+        };
+    }
+
+    const elapsed = now - changedAt;
+
+    const remaining = Math.max(
+        0,
+        MIN_PASSWORD_AGE_MS - elapsed
+    );
+
+    return {
+        allowed: remaining === 0,
+        remainingHours: Math.ceil(
+            remaining / (60 * 60 * 1000)
+        )
+    };
+};
 
 module.exports = {
     validatePassword,
     hashPassword,
-    verifyPassword
+    verifyPassword,
+    isPasswordReused,
+    checkPasswordAge,
+    PASSWORD_HISTORY_LIMIT
 };

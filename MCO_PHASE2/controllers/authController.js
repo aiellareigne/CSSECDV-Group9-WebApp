@@ -12,9 +12,12 @@ const User = require("../models/User");
 const showLogin = (req, res) => {
     if (req.session.user) {
         return res.redirect("/profile");
-    }
+    } 
 
-    return res.render("loginpage");
+    return res.render("loginpage", {
+        passwordChanged:
+            req.query.passwordChanged === "true"
+    });
 };
 
 // ==================================================
@@ -37,7 +40,7 @@ const login = async (req, res) => {
                 error: "Invalid credentials. Please try again."
             });
         }
-        
+
         const user = await User.findOne({ email }).select("+password");
 
         if (!user) {

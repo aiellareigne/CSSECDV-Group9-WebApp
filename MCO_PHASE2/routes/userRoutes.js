@@ -27,6 +27,7 @@ router.get(
 // Update own profile
 router.post(
     "/profile/update",
+    isAuthenticated,
     userController.updateProfile
 );
 
