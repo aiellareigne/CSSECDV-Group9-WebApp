@@ -1,129 +1,289 @@
-const express = require('express'); // Require express
-const bcrypt = require("bcrypt");
-const userModel = require("../models/User");
-const { validationResult } = require("express-validator");
+const mongoose = require("mongoose");
 
-// Create a router instance
-const router = express.Router(); // This line was missing
+const User = require("../models/User");
+const Post = require("../models/Post");
+const Comment = require("../models/Comment");
+const Community = require("../models/Community");
 
-// Get user by ID
-router.get('/user/:id', async (req, res) => {
+const timeFormat = require("../utils/timeFormat");
+const buildCommentTree = require("../utils/commentTree");
+// ==================================================
+// SHARED PROFILE DATA
+// ==================================================
+
+const getProfileData = async (userId) => {
+
+    const communities = await Community.find().lean();
+
+    // Retrieve posts belonging to the selected user.
+
+    const posts = await Post.find({
+        user_id: userId
+    })
+        .populate("user_id", "user_name user_pfp")
+        .sort({ create_time: -1 })
+        .lean();
+
+    const postIds = posts.map(post => post._id);
+
+    // Retrieve comments belonging to the user's posts.
+
+    const postComments = await Comment.find({
+        parent_post_id: { $in: postIds }
+    })
+        .populate("user_id", "user_name user_pfp")
+        .sort({ create_time: -1 })
+        .lean();
+
+    const rootComments = buildCommentTree(postComments);
+
+    // Attach comments and community information.
+
+    for (const post of posts) {
+
+        post.create_time = timeFormat(post.create_time);
+
+        const cleanCommunityName =
+            post.community_name?.replace(/^a\//, "");
+
+        const community = communities.find(
+            comm =>
+                comm.community_name === cleanCommunityName
+        );
+
+        post.community_name = community
+            ? community.community_name
+            : "Unknown Community";
+
+        post.comments = rootComments.filter(
+            comment =>
+                String(comment.parent_post_id) ===
+                String(post._id)
+        );
+    }
+
+    // Retrieve comments written by the selected user.
+
+    const userComments = await Comment.find({
+        user_id: userId
+    })
+        .populate("user_id", "user_name user_pfp")
+        .populate("parent_post_id", "post_title")
+        .sort({ create_time: -1 })
+        .lean();
+
+    return {
+        communities,
+        posts,
+        comments: userComments
+    };
+};
+
+// ==================================================
+// VIEW OWN PROFILE
+// ==================================================
+
+const showProfile = async (req, res) => {
+
     try {
-        const user = await userModel.getById(req.params.id); // Use userModel instead of User
-        if (!user) {
-            return res.status(404).send('User not found');
-        }
-        res.render('profile', { user }); // Render the profile page with user data
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Internal Server Error');
-    }
-});
 
-// Get user by email
-router.get('/user/email/:email', async (req, res) => {
-    try {
-        const user = await userModel.getOne({ email: req.params.email }); // Use userModel instead of User
-        if (!user) {
-            return res.status(404).send('User not found');
-        }
-        res.render('profile', { user }); // Render the profile page with user data
-    } catch (err) {
-        console.error(err);
-        res.status(500).send('Internal Server Error');
-    }
-});
+        const user = req.session.user;
 
+        const profileData = await getProfileData(
+            user.userID
+        );
 
-// Register User
-exports.registerUser = async (req, res) => {
-    const errors = validationResult(req);
+        return res.render("viewprofilepage", {
+            user,
+            currentUser: user,
+            isOwnProfile: true,
+            ...profileData
+        });
 
-    if (!errors.isEmpty()) {
-        const messages = errors.array().map((item) => item.msg);
-        return res.render("register", { error_msg: messages.join(" "), formData: req.body });
-    }
+    } catch (error) {
 
-    const email = req.body.email.toLowerCase().trim();
-    const { password, confirmPassword, agreement } = req.body;
+        console.error(
+            "Error fetching profile:",
+            error.name
+        );
 
-    if (agreement !== "true") {  // Checking user input (string)
-        return res.render("register", { error_msg: "You must accept the terms and conditions.", formData: req.body });
-    }
-
-    // Ensure password and confirm password match
-    if (password !== confirmPassword) {
-        return res.render("register", { error_msg: "Passwords do not match.", formData: req.body });
-    }
-
-    try {
-        const existingUser = await userModel.getOne({ email });
-        if (existingUser) {
-            return res.render("register", { error_msg: "User already exists. Please login.", formData: req.body });
-        }
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-        const newUser = await userModel.createUser({ email, password: hashedPassword, agreement: true })
-
-        // Store user in session to keep them logged in
-        req.session.user = newUser._id;
-        req.session.name = newUser.user_name; // If you have a name field
-
-        return res.redirect("/profile"); // Redirect to the profile page
-
-    } catch (err) {
-        console.error("Error in registration:", err);
-        return res.render("register", { error_msg: "Something went wrong. Please try again.", formData: req.body });
+        return res.status(500).send("Server error.");
     }
 };
 
+// ==================================================
+// VIEW ANOTHER USER'S PROFILE
+// ==================================================
 
-// Login User
-exports.loginUser = async (req, res) => {
-    const errors = validationResult(req);
-
-    if (!errors.isEmpty()) {
-        return res.render("login", { error_msg: errors.array().map(e => e.msg).join(" ") });
-    }
-
-    const email = req.body.email.toLowerCase().trim();
-    const { password } = req.body;
+const showUserProfile = async (req, res) => {
 
     try {
-        const user = await userModel.getOne({ email });
-        if (!user) {
-            return res.render("login", { error_msg: "No registered user with that email. Please register." });
+
+        const { id } = req.params;
+
+        const currentUser = req.session.user;
+
+        // Validate the requested user ID.
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).send(
+                "Invalid user ID."
+            );
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) {
-            return res.render("login", { error_msg: "Incorrect password. Please try again." });
+        // Redirect users viewing their own profile.
+
+        if (
+            String(currentUser.userID) ===
+            id.toLowerCase()
+        ) {
+            return res.redirect("/profile");
         }
 
-        req.session.user = user._id;
-        req.session.name = user.user_name;
+        // Retrieve public profile information only.
 
-        return res.redirect("/");
-    } catch (err) {
-        console.error("Error in login:", err);
-        return res.render("login", { error_msg: "Something went wrong. Please try again." });
+        const profileUser = await User.findById(id)
+            .select(
+                "user_name user_pfp user_desc date_join"
+            )
+            .lean();
+
+        if (!profileUser) {
+            return res.status(404).send(
+                "User not found."
+            );
+        }
+
+        const profileData = await getProfileData(id);
+
+        return res.render("viewprofilepage", {
+            user: profileUser,
+            currentUser,
+            isOwnProfile: false,
+            ...profileData
+        });
+
+    } catch (error) {
+
+        console.error(
+            "Error fetching user profile:",
+            error.name
+        );
+
+        return res.status(500).send(
+            "Error fetching user profile."
+        );
     }
 };
 
-// Logout User
-exports.logoutUser = (req, res) => {
-    if (!req.session.user) {
-        return res.redirect("/login");
-    }
+// ==================================================
+// SHOW EDIT PROFILE PAGE
+// ==================================================
 
-    req.session.destroy((err) => {
-        if (err) {
-            console.error("Error during logout:", err);
-            req.flash("error_msg", "Logout failed. Please try again.");
-            return res.redirect("/login"); // If logout fails, redirect to home instead
-        }
-        res.clearCookie("connect.sid");
-        return res.redirect("/login");
-    });
+const showEditProfile = async (req, res) => {
+
+    try {
+
+        const communities = await Community.find()
+            .lean();
+
+        return res.render("editprofilepage", {
+            user: req.session.user,
+            communities
+        });
+
+    } catch (error) {
+
+        console.error(
+            "Error loading profile editor:",
+            error.name
+        );
+
+        return res.status(500).send("Server error.");
+    }
 };
 
+// ==================================================
+// UPDATE PROFILE
+// ==================================================
+
+const updateProfile = async (req, res) => {
+
+    try {
+
+        if (!req.session.user) {
+            return res.status(401).send(
+                "Unauthorized: Please log in."
+            );
+        }
+
+        // Use the authenticated user's ID.
+        // Never trust a user ID supplied in the request body.
+
+        const userId = req.session.user.userID;
+
+        const { user_name, user_desc } = req.body;
+
+        // Image uploads remain temporarily disabled.
+
+        if (req.files?.profilePicture) {
+            return res.status(400).send(
+                "Profile image uploads are temporarily disabled."
+            );
+        }
+
+        // Only allow permitted profile fields.
+
+        const updateData = {
+            user_name,
+            user_desc
+        };
+
+        const updatedUser = await User.findByIdAndUpdate(
+            userId,
+            updateData,
+            {
+                returnDocument: "after",
+                runValidators: true
+            }
+        );
+
+        if (!updatedUser) {
+            return res.status(404).send(
+                "User not found."
+            );
+        }
+
+        // Update the session with the new profile data.
+
+        req.session.user.user_name =
+            updatedUser.user_name;
+
+        req.session.user.user_desc =
+            updatedUser.user_desc;
+
+        return res.redirect("/profile");
+
+    } catch (error) {
+
+        console.error(
+            "Error updating profile:",
+            error.name
+        );
+
+        return res.status(500).send(
+            "Error updating profile."
+        );
+    }
+};
+
+// ==================================================
+// EXPORT CONTROLLER FUNCTIONS
+// ==================================================
+
+module.exports = {
+    showProfile,
+    showUserProfile,
+    showEditProfile,
+    updateProfile
+};
