@@ -86,7 +86,32 @@
                     <div class="userid">id/This_is_{{user.user_name}}</div>
                 </div>
             </div>
+            
+            {{#if loginActivity}}
 
+                <div class="login-activity">
+
+                    <h3>Recent Account Activity</h3>
+
+                    <p>
+                        <strong>Previous successful login:</strong>
+                        {{loginActivity.lastSuccessfulLogin}}
+                    </p>
+
+                    <p>
+                        <strong>Previous unsuccessful login:</strong>
+                        {{loginActivity.lastFailedLogin}}
+                    </p>
+
+                    <p>
+                        If you do not recognize this activity,
+                        consider changing your password.
+                    </p>
+
+                </div>
+
+            {{/if}}
+            
             {{#if isOwnProfile}}
                 <a href="/profile/edit"> Edit </a>
                 <a href="/change-password"> Change Password </a>

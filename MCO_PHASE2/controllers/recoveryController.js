@@ -470,8 +470,7 @@ const resetPassword = async (req, res) => {
 
     } catch (error) {
 
-        console.error("Password reset failed:", error.message);
-        console.error(error.stack);
+        console.error("Password reset failed:", error.name);
 
         return res.status(500).send(
             "Unable to reset password."
