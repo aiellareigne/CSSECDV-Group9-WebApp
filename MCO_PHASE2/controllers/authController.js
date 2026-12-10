@@ -46,7 +46,9 @@ const login = async (req, res) => {
             user_desc: user.user_desc,
             date_join: user.date_join,
             email: user.email,
-            userID: user._id
+            userID: user._id,
+            role: user.role,
+            sessionVersion: user.sessionVersion
         };
 
         return res.redirect("/profile");
@@ -71,30 +73,70 @@ const showRegister = (req, res) => {
 };
 
 // ==================================================
-// REGISTER
+// REGISTER - PUBLIC REGISTRATION
 // ==================================================
 
 const register = async (req, res) => {
-    const {
-        agreement,
-        email,
-        password,
-        confirmPassword
-    } = req.body;
-
     try {
+
+        // Allow only expected registration fields.
+
+        const {
+            agreement,
+            email,
+            password,
+            confirmPassword
+        } = req.body || {};
+
+        // Validate input types.
+
+        if (
+            typeof email !== "string" ||
+            typeof password !== "string" ||
+            typeof confirmPassword !== "string"
+        ) {
+            return res.status(400).render("registerpage", {
+                error: "Invalid registration details."
+            });
+        }
+
+        // Validate email format.
+
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (
+            email.length > 254 ||
+            !emailPattern.test(email)
+        ) {
+            return res.status(400).render("registerpage", {
+                error: "Please enter a valid email address."
+            });
+        }
+
         // Verify matching passwords.
 
         if (password !== confirmPassword) {
-            return res.render("registerpage", {
+            return res.status(400).render("registerpage", {
                 error: "Passwords do not match."
+            });
+        }
+
+        // Basic password validation.
+        // Strong password policy will be implemented under R5.
+
+        if (
+            password.length < 8 ||
+            Buffer.byteLength(password, "utf8") > 72
+        ) {
+            return res.status(400).render("registerpage", {
+                error: "Password must contain at least 8 characters."
             });
         }
 
         // Verify acceptance of terms and conditions.
 
         if (agreement !== "true") {
-            return res.render("registerpage", {
+            return res.status(400).render("registerpage", {
                 error: "You must accept the terms and conditions."
             });
         }
@@ -103,11 +145,16 @@ const register = async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Create the user.
+        // Public registration MUST create Students only.
+        // Never accept security-related fields from req.body.
 
         const newUser = new User({
-            email,
-            password: hashedPassword
+            email: email,
+            password: hashedPassword,
+            role: "Student",
+            managedCommunities: [],
+            isBanned: false,
+            sessionVersion: 0
         });
 
         await newUser.save();
@@ -120,14 +167,16 @@ const register = async (req, res) => {
             user_desc: newUser.user_desc,
             date_join: newUser.date_join,
             email: newUser.email,
-            userID: newUser._id
+            userID: newUser._id,
+            role: newUser.role,
+            sessionVersion: newUser.sessionVersion
         };
 
         return res.redirect("/profile");
 
     } catch (error) {
 
-        // Handle duplicate email addresses.
+        // Handle duplicate registration.
 
         if (error.code === 11000) {
             return res.status(409).render("registerpage", {
