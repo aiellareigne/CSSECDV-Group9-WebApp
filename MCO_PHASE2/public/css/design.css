@@ -777,6 +777,17 @@ button.submitcomment {
 	background-size: cover;
 }
 
+.password-requirements {
+    font-size: 13px;
+    color: #666;
+    margin: 10px 0;
+    line-height: 1.5;
+}
+
+.password-requirements ul {
+    padding-left: 20px;
+}
+
 .signinpanel {
 	background-color: #00713D;
 	border-radius: 14px;
@@ -847,4 +858,101 @@ button.submitcomment {
   border: none;
   border-radius: 5px;
   cursor: pointer;
+}
+
+/* Sytles for Change Password Page*/
+.password-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    box-sizing: border-box;
+    background-color: #f4f5f4;
+}
+
+.password-card {
+    width: 100%;
+    max-width: 460px;
+    padding: 32px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background-color: white;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.password-logo {
+    display: block;
+    width: 65px;
+    margin: 0 auto 20px;
+}
+
+.password-card h1 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.password-card > p {
+    text-align: center;
+    color: #666;
+    margin-bottom: 25px;
+}
+
+.password-card label {
+    display: block;
+    margin-top: 15px;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+.password-card input {
+    width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.password-error {
+    padding: 12px;
+    margin: 15px 0;
+    color: #b91c1c;
+    background-color: #fee2e2;
+    border-radius: 6px;
+}
+
+.password-card .password-requirements {
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 20px 0;
+}
+
+.password-requirements ul {
+    padding-left: 20px;
+}
+
+.password-submit {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 6px;
+    background-color: #00703c;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.password-back {
+    display: block;
+    text-align: center;
+    margin-top: 20px;
+    color: #00703c;
+}
+
+.password-success {
+    padding: 12px;
+    margin: 15px 0;
+    background-color: #dcfce7;
+    color: #166534;
+    border-radius: 6px;
 }
