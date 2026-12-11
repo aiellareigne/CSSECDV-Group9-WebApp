@@ -16,13 +16,25 @@
 
 	<body>
 
+		<header>
+			<div class="logoname">
+				<a href="/" style="display: flex; align-items: center; text-decoration: none; color: inherit;">
+					<img class="logo" src="/pictures/logo.png" alt="AnimoMeet Logo">
+					<h1 class="sitetext">AnimoMeet</h1>
+				</a>
+			</div>
+		</header>
+
 		<main class="password-page">
 
 			<div class="password-card">
 
 				<h1>Edit Comment</h1>
 
+				<div class="password-error" id="clientError" style="display: none;"></div>
+
 				<form
+					id="editCommentForm"
 					action="/comment/{{comment._id}}/edit"
 					method="POST"
 				>
@@ -61,6 +73,21 @@
 			</div>
 
 		</main>
+
+		<script>
+			document.getElementById("editCommentForm").addEventListener("submit", function (e) {
+				const content = document.getElementById("comment_content").value.trim();
+				const clientError = document.getElementById("clientError");
+
+				if (!content || content.length > 2000) {
+					e.preventDefault();
+					clientError.textContent = "Comment must contain 1–2000 characters.";
+					clientError.style.display = "block";
+					return;
+				}
+				clientError.style.display = "none";
+			});
+		</script>
 
 	</body>
 </html>

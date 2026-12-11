@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Create Privileged Account | AnimoMeet</title>
+
+    <link rel="icon" href="/pictures/logo.png">
+    <link rel="stylesheet" href="/css/design.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@100..900&display=swap">
+</head>
+
+<body>
+
+    <header>
+        <div class="logoname">
+            <a href="/" style="display: flex; align-items: center; text-decoration: none; color: inherit;">
+                <img class="logo" src="/pictures/logo.png" alt="AnimoMeet Logo">
+                <h1 class="sitetext">AnimoMeet</h1>
+            </a>
+        </div>
+    </header>
+
+    <main class="password-page">
+
+        <div class="password-card">
+
+            <h1>Create Admin / Moderator</h1>
+
+            <p>Provision a new privileged account and assign community scopes.</p>
+
+            {{#if error}}
+                <div class="password-error" id="serverError">
+                    {{error}}
+                </div>
+            {{/if}}
+
+            <div class="password-error" id="clientError" style="display: none;"></div>
+
+            <form
+                id="createPrivilegedUserForm"
+                action="/admin/users/create"
+                method="POST"
+            >
+                <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
+
+                <label for="user_name">Username</label>
+                <input
+                    type="text"
+                    id="user_name"
+                    name="user_name"
+                    value="{{formData.user_name}}"
+                    minlength="3"
+                    maxlength="30"
+                    required
+                >
+
+                <label for="email">Email Address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="{{formData.email}}"
+                    required
+                >
+
+                <label for="role">Account Role</label>
+                <select
+                    id="role"
+                    name="role"
+                    class="admin-select"
+                    required
+                >
+                    {{#each roles}}
+                        <option value="{{this}}" {{#if (eq ../formData.role this)}}selected{{/if}}>
+                            {{this}}
+                        </option>
+                    {{/each}}
+                </select>
+
+                <div id="communityScopeSection">
+                    <label>Managed Communities (Required for Moderators)</label>
+                    <p class="admin-hint">
+                        Select the communities this Moderator can manage.
+                    </p>
+
+                    <div class="community-options">
+                        {{#each communities}}
+                            <label class="community-option">
+                                <input
+                                    type="checkbox"
+                                    name="managedCommunities"
+                                    value="{{_id}}"
+                                >
+                                a/{{community_name}}
+                            </label>
+                        {{/each}}
+                    </div>
+                </div>
+
+                <label for="password">Initial Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    minlength="12"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <label for="confirmPassword">Confirm Password</label>
+                <input
+                    type="password"
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    minlength="12"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <div class="password-requirements">
+                    <strong>Password requirements</strong>
+                    <ul>
+                        <li>At least 12 characters (max 72 UTF-8 bytes)</li>
+                        <li>Uppercase, lowercase, number, and special character</li>
+                    </ul>
+                </div>
+
+                <button
+                    type="submit"
+                    class="password-submit"
+                >
+                    Create Account
+                </button>
+            </form>
+
+            <a class="password-back" href="/admin/users">
+                Back to Admin Dashboard
+            </a>
+
+        </div>
+
+    </main>
+
+    <script>
+        const roleSelect = document.getElementById("role");
+        const scopeSection = document.getElementById("communityScopeSection");
+
+        function toggleScopeVisibility() {
+            scopeSection.style.display = roleSelect.value === "Moderator" ? "block" : "none";
+        }
+        roleSelect.addEventListener("change", toggleScopeVisibility);
+        toggleScopeVisibility();
+
+        document.getElementById("createPrivilegedUserForm").addEventListener("submit", function (e) {
+            const username = document.getElementById("user_name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const role = roleSelect.value;
+            const password = document.getElementById("password").value;
+            const confirmPassword = document.getElementById("confirmPassword").value;
+            const checkedCommunities = document.querySelectorAll('input[name="managedCommunities"]:checked');
+            const clientError = document.getElementById("clientError");
+
+            const showError = (msg) => {
+                e.preventDefault();
+                clientError.textContent = msg;
+                clientError.style.display = "block";
+            };
+
+            if (username.length < 3 || username.length > 30) {
+                return showError("Username must be between 3 and 30 characters.");
+            }
+            if (!email.includes("@")) {
+                return showError("Please enter a valid email address.");
+            }
+            if (role === "Moderator" && checkedCommunities.length === 0) {
+                return showError("Please select at least one community for a Moderator account.");
+            }
+            if (password.length < 12 || new TextEncoder().encode(password).length > 72) {
+                return showError("Password must be between 12 characters and 72 UTF-8 bytes.");
+            }
+            if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+                return showError("Password must include uppercase, lowercase, a number, and a special character.");
+            }
+            if (password !== confirmPassword) {
+                return showError("Passwords do not match.");
+            }
+
+            clientError.style.display = "none";
+        });
+    </script>
+
+</body>
+</html>

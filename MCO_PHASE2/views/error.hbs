@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{#if title}}{{title}}{{else}}Error{{/if}} | AnimoMeet</title>
+    <link rel="icon" type="image/png" href="/pictures/logo.png">
+    <link rel="stylesheet" href="/css/design.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@100..900&display=swap">
+</head>
+
+<body>
+
+    <header>
+        <div class="logoname">
+            <a href="/" style="display: flex; align-items: center; text-decoration: none; color: inherit;">
+                <img class="logo" src="/pictures/logo.png" alt="AnimoMeet Logo">
+                <h1 class="sitetext">AnimoMeet</h1>
+            </a>
+        </div>
+    </header>
+
+    <main class="password-page">
+
+        <div class="password-card" style="text-align: center;">
+
+            <img
+                class="password-logo"
+                src="/pictures/logo.png"
+                alt="AnimoMeet Logo"
+            >
+
+            <h1>
+                {{#if statusCode}}{{statusCode}} — {{/if}}
+                {{#if title}}{{title}}{{else}}Something Went Wrong{{/if}}
+            </h1>
+
+            <p style="margin: 16px 0 24px; line-height: 1.5;">
+                {{#if message}}
+                    {{message}}
+                {{else}}
+                    Your request could not be completed. Please try again or return to the home page.
+                {{/if}}
+            </p>
+
+            <a class="password-submit" style="display: inline-block; text-decoration: none; padding: 10px 20px;" href="/">
+                Return to Home
+            </a>
+
+        </div>
+
+    </main>
+
+</body>
+
+</html>

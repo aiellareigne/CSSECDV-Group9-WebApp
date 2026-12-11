@@ -53,6 +53,7 @@ const communityRoutes = require("./routes/communityRoutes");
 const passwordRoutes = require("./routes/passwordRoutes");
 const recoveryRoutes = require("./routes/recoveryRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const moderatorRoutes = require("./routes/moderatorRoutes");
 
 // ==================================================
 // INITIALIZE EXPRESS
@@ -119,6 +120,12 @@ app.use(cookieParser());
 //CSRF Protection
 app.use(csrfProtection);
 
+// Expose logged-in session user to all Handlebars templates
+app.use((req, res, next) => {
+    res.locals.currentUser = req.session?.user || null;
+    next();
+});
+
 // ==================================================
 // HANDLEBARS CONFIGURATION
 // ==================================================
@@ -151,6 +158,10 @@ app.engine(
                 return parsedDate
                     .toISOString()
                     .split("T")[0];
+            },
+
+            eq: function (a, b) {
+                return a === b;
             }
         }
     })
@@ -175,6 +186,39 @@ app.use("/", communityRoutes);
 app.use("/", passwordRoutes);
 app.use("/", recoveryRoutes);
 app.use("/", adminRoutes);
+app.use("/", moderatorRoutes);
+
+// ==================================================
+// 404 & GLOBAL SAFE ERROR HANDLERS (NO STACK TRACES)
+// ==================================================
+
+app.use((req, res) => {
+    return res.status(404).render("error", {
+        statusCode: 404,
+        title: "Page Not Found",
+        message: "The page you requested could not be found."
+    });
+});
+
+app.use((err, req, res, next) => {
+    console.error("Unhandled application error:", err?.name || "Error");
+
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    const status = err?.status === 403 ? 403 : 500;
+    const title = status === 403 ? "Forbidden" : "Server Error";
+    const message = status === 403
+        ? "Invalid or missing security token. Please refresh the page and try again."
+        : "An unexpected error occurred while processing your request.";
+
+    return res.status(status).render("error", {
+        statusCode: status,
+        title,
+        message
+    });
+});
 
 // ==================================================
 // EXPORT APPLICATION

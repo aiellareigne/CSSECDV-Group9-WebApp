@@ -9,6 +9,7 @@ const timeFormat = require("../utils/timeFormat");
 const buildCommentTree = require("../utils/commentTree");
 
 const {saveImage} = require("../services/imageService");
+const { logAudit } = require("../services/auditService");
 
 // ==================================================
 // SHARED PROFILE DATA
@@ -148,7 +149,11 @@ const showProfile = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send("Server error.");
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to load profile."
+        });
     }
 };
 
@@ -167,15 +172,17 @@ const showUserProfile = async (req, res) => {
         // Validate the requested user ID.
 
         if (!mongoose.isObjectIdOrHexString(id)) {
-            return res.status(400).send(
-                "Invalid user ID."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid user ID."
+            });
         }
 
         // Redirect users viewing their own profile.
 
         if (
-            String(currentUser.userID) ===
+            String(currentUser.userID).toLowerCase() ===
             id.toLowerCase()
         ) {
             return res.redirect("/profile");
@@ -190,9 +197,11 @@ const showUserProfile = async (req, res) => {
             .lean();
 
         if (!profileUser) {
-            return res.status(404).send(
-                "User not found."
-            );
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "User not found."
+            });
         }
 
         const profileData = await getProfileData(id);
@@ -211,9 +220,11 @@ const showUserProfile = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Error fetching user profile."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Error fetching user profile."
+        });
     }
 };
 
@@ -240,7 +251,11 @@ const showEditProfile = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send("Server error.");
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to load profile editor."
+        });
     }
 };
 
@@ -253,9 +268,11 @@ const updateProfile = async (req, res) => {
     try {
 
         if (!req.session.user) {
-            return res.status(401).send(
-                "Unauthorized: Please log in."
-            );
+            return res.status(401).render("error", {
+                statusCode: 401,
+                title: "Authentication Required",
+                message: "Please log in to update your profile."
+            });
         }
 
         // Use the authenticated user's ID.
@@ -271,9 +288,11 @@ const updateProfile = async (req, res) => {
             !user_name.trim() ||
             user_name.length > 50
         ) {
-            return res.status(400).send(
-                "Username must contain 1–50 characters."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Username must contain 1–50 characters."
+            });
         }
 
         // Validate profile description.
@@ -282,9 +301,11 @@ const updateProfile = async (req, res) => {
             typeof user_desc !== "string" ||
             user_desc.length > 500
         ) {
-            return res.status(400).send(
-                "Invalid profile description."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid profile description."
+            });
         }
 
         // Only allow permitted profile fields.
@@ -301,17 +322,21 @@ const updateProfile = async (req, res) => {
             const file = req.files.user_pfp;
 
             if (!file || Object.keys(req.files).length !== 1) {
-                return res.status(400).send(
-                    "Invalid profile picture upload."
-                );
+                return res.status(400).render("error", {
+                    statusCode: 400,
+                    title: "Bad Request",
+                    message: "Invalid profile picture upload."
+                });
             }
 
             const result = await saveImage(file);
 
             if (!result.valid) {
-                return res.status(400).send(
-                    result.error
-                );
+                return res.status(400).render("error", {
+                    statusCode: 400,
+                    title: "Bad Request",
+                    message: result.error
+                });
             }
 
             updates.user_pfp = result.path;
@@ -331,9 +356,11 @@ const updateProfile = async (req, res) => {
         );
 
         if (!updatedUser) {
-            return res.status(404).send(
-                "User not found."
-            );
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "User not found."
+            });
         }
 
         // Update the session with the new profile data.
@@ -347,6 +374,15 @@ const updateProfile = async (req, res) => {
         req.session.user.user_pfp =
             updatedUser.user_pfp;
 
+        await logAudit({
+            req,
+            action: "PROFILE_UPDATED",
+            targetType: "User",
+            targetId: userId,
+            outcome: "SUCCESS",
+            details: `Updated profile details for ${updatedUser.user_name}`
+        });
+
         return res.redirect("/profile");
 
     } catch (error) {
@@ -356,9 +392,11 @@ const updateProfile = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Error updating profile."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Error updating profile."
+        });
     }
 };
 

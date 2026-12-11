@@ -5,6 +5,7 @@ const {
 } = require("../services/passwordService");
 
 const User = require("../models/User");
+const { logAudit } = require("../services/auditService");
 
 const MAX_LOGIN_ATTEMPTS = 5;
 
@@ -68,6 +69,14 @@ const login = async (req, res) => {
             !password ||
             Buffer.byteLength(password, "utf8") > 72
         ) {
+            await logAudit({
+                req,
+                action: "LOGIN_FAILED",
+                targetType: "Auth",
+                outcome: "FAILURE",
+                details: "Malformed login input submitted."
+            });
+
             return res.status(400).render("loginpage", {
                 error: INVALID_CREDENTIALS
             });
@@ -82,6 +91,15 @@ const login = async (req, res) => {
                 .select("+password");
 
             if (!user) {
+                await logAudit({
+                    req,
+                    actor: { user_name: email, role: "Anonymous" },
+                    action: "LOGIN_FAILED",
+                    targetType: "User",
+                    outcome: "FAILURE",
+                    details: `Failed login attempt for unknown email (${email})`
+                });
+
                 return rejectLogin();
             }
 
@@ -101,6 +119,16 @@ const login = async (req, res) => {
 
             // Check if account is banned
             if (user.isBanned) {
+                await logAudit({
+                    req,
+                    actor: user,
+                    action: "LOGIN_BLOCKED_BANNED",
+                    targetType: "User",
+                    targetId: user._id,
+                    outcome: "BLOCKED",
+                    details: `Banned account ${user.user_name} attempted to log in.`
+                });
+
                 return rejectLogin();
             }
 
@@ -115,6 +143,16 @@ const login = async (req, res) => {
                         }
                     }
                 );
+
+                await logAudit({
+                    req,
+                    actor: user,
+                    action: "LOGIN_BLOCKED_LOCKED",
+                    targetType: "User",
+                    targetId: user._id,
+                    outcome: "BLOCKED",
+                    details: `Locked account ${user.user_name} attempted to log in.`
+                });
 
                 // Calculate remaining lockout duration.
 
@@ -179,11 +217,31 @@ const login = async (req, res) => {
                 // becomes temporarily locked.
 
                 if (lockUntil) {
+                    await logAudit({
+                        req,
+                        actor: user,
+                        action: "ACCOUNT_LOCKED",
+                        targetType: "User",
+                        targetId: user._id,
+                        outcome: "BLOCKED",
+                        details: `Account ${user.user_name} locked after ${nextAttempts} failed login attempts.`
+                    });
+
                     return rejectLogin(
                         `Your account has been temporarily locked for ${LOCKOUT_DURATION_MS / 60000} minutes due to multiple failed login attempts.`,
                         429
                     );
                 }
+
+                await logAudit({
+                    req,
+                    actor: user,
+                    action: "LOGIN_FAILED",
+                    targetType: "User",
+                    targetId: user._id,
+                    outcome: "FAILURE",
+                    details: `Invalid password for ${user.user_name} (attempt ${nextAttempts}/${MAX_LOGIN_ATTEMPTS})`
+                });
 
                 return rejectLogin();
             }
@@ -230,6 +288,16 @@ const login = async (req, res) => {
                 lastFailedLogin:
                     previousUser.lastFailedLogin
             };
+
+            await logAudit({
+                req,
+                actor: user,
+                action: "LOGIN_SUCCESS",
+                targetType: "User",
+                targetId: user._id,
+                outcome: "SUCCESS",
+                details: `Successful login for ${user.user_name} (${user.role})`
+            });
 
             return res.redirect("/profile");
         }
@@ -364,6 +432,16 @@ const register = async (req, res) => {
             sessionVersion: newUser.sessionVersion
         };
 
+        await logAudit({
+            req,
+            actor: newUser,
+            action: "USER_REGISTERED",
+            targetType: "User",
+            targetId: newUser._id,
+            outcome: "SUCCESS",
+            details: `New Student registered (${newUser.email})`
+        });
+
         return res.redirect("/profile");
 
     } catch (error) {
@@ -388,14 +466,30 @@ const register = async (req, res) => {
 // LOGOUT
 // ==================================================
 
-const logout = (req, res) => {
+const logout = async (req, res) => {
+
+    const currentActor = req.session?.user || null;
+
+    await logAudit({
+        req,
+        actor: currentActor,
+        action: "LOGOUT",
+        targetType: "User",
+        targetId: currentActor?.userID || null,
+        outcome: "SUCCESS",
+        details: currentActor
+            ? `User ${currentActor.user_name} logged out.`
+            : "Session logged out."
+    });
 
     req.session.destroy((error) => {
 
         if (error) {
-            return res.status(500).send(
-                "Unable to log out."
-            );
+            return res.status(500).render("error", {
+                statusCode: 500,
+                title: "Server Error",
+                message: "Unable to log out."
+            });
         }
 
         res.clearCookie("connect.sid", {

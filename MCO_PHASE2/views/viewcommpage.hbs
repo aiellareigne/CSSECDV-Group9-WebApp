@@ -12,140 +12,76 @@
 </head>
 
 <body>
-	<!-- Header -->
-    <header>
-        <div class="logoname">
-            <img class="logo" src="/pictures/logo.png" alt="AnimoMeet Logo">
-            <h1 class="sitetext">AnimoMeet</h1>
-        </div>
-        <form>
-            <div class="searchbar">
-                <span class="searchicon material-symbols-outlined">search</span>
-                <input class="searchinput" type="search" name="" id="" placeholder="Search AnimoMeet">
-            </div>
-        </form>
-        <div class="options">
-            <a class="create" href="/create-post">Create</a>
-            <div class="profdd">
-                <img class="profile" src="/pictures/account.png">
-                <div class="profoptions">
-                    <a href="/profile">Profile</a>
-                    {{#if user}}
-                        <form action="/logout" method="POST">
-                            <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
-                            <button type="submit">Log Out</button>
-                        </form>
-                    {{else}}
-                        <a href="/login">Log-in</a>
-                    {{/if}}
-                </div>
-            </div>
-        </div>
-    </header>
-	
-	<!-- Side Panel -->
-	<aside>
-		<!-- Navigation -->
-		<nav>
-			<h1 class="navitext">Navigation Bar</h1>
-			<div class="navcontainer">
-				<a class="navbox" href="/">
-					<img src="/pictures/home.png" alt="home Logo">
-					<div>Home</div>
-				</a>
-				<a class="navbox" href="/trending">
-					<img src="/pictures/trending.png" alt="trending Logo">
-					<div>Trending</div>
-				</a>
-				<a class="navbox" href="/explore">
-					<img src="/pictures/explore.png" alt="explore Logo">
-					<div>Explore</div>
-				</a>
-			</div>
-		</nav>
-		
-		<!-- Community -->
-        <div class="communities">
-            <h1 class="commtext">Communities</h1>
-            <div class="commcontainer">
-                {{#each communities}}
-                    <a class="commbox" href="/community/{{this.community_name}}">
-                        <img src="{{this.community_pfp}}" alt="{{this.community_name}}">
-                        <div>a/{{this.community_name}}</div>
-                    </a>
-                {{/each}}
-            </div>
-        </div>
-	</aside>
+    {{> navbar}}
 	
 	<!-- Main Content -->
-        <main class="feedpage">
-            <div class="maincontainer">
-                <div class="viewcomm">
-                    <img class="commpic" src="{{community.community_pfp}}" alt="{{community.community_name}}">
-                    <div class="commnamedesc">
-                        <div class="commname">a/{{community.community_name}}</div>
-                        <div class="commdesc">{{community.community_desc}}</div>
+    <main class="feedpage">
+        <div class="maincontainer">
+            <div class="viewcomm">
+                <img class="commpic" src="{{community.community_pfp}}" alt="{{community.community_name}}">
+                <div class="commnamedesc">
+                    <div class="commname">a/{{community.community_name}}</div>
+                    <div class="commdesc">{{community.community_desc}}</div>
+                </div>
+            </div>
+            {{#each posts}}
+                <div class="mainbox">
+                    <div class="postheader">
+                        <img class="profilepic" src="{{this.user_id.user_pfp}}" alt="Profile Picture">
+                        <div class="userinfo">
+                            <a href="/profile/{{this.user_id._id}}"><span class="username">{{this.user_id.user_name}}</span></a> |
+                            <a href="/view-post/{{this._id}}"><span class="posttime">{{this.create_time}}</span></a> |
+                            <a href="/community/{{this.community_name}}"><span class="commname">a/{{this.community_name}}</span></a>
+                        </div>
+                    </div>
+                    <div class="postcontent">
+                        <a href="/view-post/{{this._id}}"><h2 class="posttitle">{{this.post_title}}</h2></a>
+                        <p class="posttext">{{this.post_content}}</p>
+                    </div>
+                    <div class="postactions">
+                        <button class="postbutton"><span class="upvotes">{{this.upvotes}}</span> | Up Vote</button>
+                        <button class="postbutton"><span class="downvotes">{{this.downvotes}}</span> | Down Vote</button>
+                        <button class="postbutton" onclick="toggleComments(this)">Comments</button>
+                    </div>
+
+                    <div class="postcomsec" style="display: none;">
+                        <form class="commentform" action="/submit-comment" method="POST">
+                            <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
+                            <input
+                                type="hidden"
+                                name="ref_id"
+                                value="{{this._id}}"
+                            >
+
+                            <input
+                                class="cbox"
+                                type="text"
+                                name="content"
+                                placeholder="What's on your mind?"
+                                maxlength="2000"
+                                required
+                            >
+
+                            <button class="submitcomment" type="submit">
+                                Comment
+                            </button>
+
+                        </form>
+
+                        <div class="commentsec">
+                            {{#each this.comments}}
+                                {{> commentPartial this}}  <!-- Use partial for recursive comments -->
+                            {{/each}}
+                        </div>
+
                     </div>
                 </div>
-                {{#each posts}}
-                    <div class="mainbox">
-                        <div class="postheader">
-                            <img class="profilepic" src="{{this.user_id.user_pfp}}" alt="Profile Picture">
-                            <div class="userinfo">
-                                <a href="/profile/{{this.user_id._id}}"><span class="username">{{this.user_id.user_name}}</span></a> |
-                                <a href="/post/{{this._id}}"><span class="posttime">{{this.create_time}}</span></a> |
-                                <a href="/community/{{this.community_name}}"><span class="commname">a/{{this.community_name}}</span></a>
-                            </div>
-                        </div>
-                        <div class="postcontent">
-                            <a href="/post/{{this._id}}"><h2 class="posttitle">{{this.post_title}}</h2></a>
-                            <p class="posttext">{{this.post_content}}</p>
-                        </div>
-                        <div class="postactions">
-                            <button class="postbutton"><span class="upvotes">{{this.upvotes}}</span> | Up Vote</button>
-                            <button class="postbutton"><span class="downvotes">{{this.downvotes}}</span> | Down Vote</button>
-                            <button class="postbutton" onclick="toggleComments(this)">Comments</button>
-                        </div>
+            {{else}}
+                <p>No posts in this community yet.</p>
+            {{/each}}
+        </div>
 
-                        <div class="postcomsec" style="display: none;">
-                            <form class="commentform" action="/submit-comment" method="POST">
-                                <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
-                                <input
-                                    type="hidden"
-                                    name="ref_id"
-                                    value="{{this._id}}"
-                                >
-
-                                <input
-                                    class="cbox"
-                                    type="text"
-                                    name="content"
-                                    placeholder="What's on your mind?"
-                                    maxlength="2000"
-                                    required
-                                >
-
-                                <button class="submitcomment" type="submit">
-                                    Comment
-                                </button>
-
-                            </form>
-
-                            <div class="commentsec">
-                                {{#each this.comments}}
-                                    {{> commentPartial this}}  <!-- Use partial for recursive comments -->
-                                {{/each}}
-                            </div>
-
-                        </div>
-                    </div>
-                {{else}}
-                    <p>   No posts in this community yet.</p>
-                {{/each}}
-            </div>
-
-            <script src="/js/script.js"></script>
-        </main>
+        <script src="/js/script.js"></script>
+    </main>
 </body>
 </html>

@@ -10,6 +10,7 @@ const buildCommentTree = require("../utils/commentTree");
 
 const {canEditContent, canDeleteContent, canModerateCommunity} = require("../middleware/authorization");
 const {saveImage} = require("../services/imageService");
+const { logAudit } = require("../services/auditService");
 
 // ==================================================
 // SHARED FEED DATA
@@ -87,7 +88,11 @@ const showHome = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send("Server error.");
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to load homepage."
+        });
     }
 };
 
@@ -115,9 +120,11 @@ const showTrending = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Error fetching trending posts."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Error fetching trending posts."
+        });
     }
 };
 
@@ -144,7 +151,11 @@ const showCreatePost = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send("Server error.");
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to load create post form."
+        });
     }
 };
 
@@ -214,8 +225,6 @@ const createPost = async (req, res) => {
             return invalid("Invalid community.");
         }
 
-        // Image uploads remain temporarily disabled.
-
         let attachment = null;
 
         if (req.files) {
@@ -223,17 +232,13 @@ const createPost = async (req, res) => {
             const file = req.files.attachment;
 
             if (!file || Object.keys(req.files).length !== 1) {
-                return res.status(400).send(
-                    "Invalid image upload."
-                );
+                return invalid("Invalid image upload.");
             }
 
             const result = await saveImage(file);
 
             if (!result.valid) {
-                return res.status(400).send(
-                    result.error
-                );
+                return invalid(result.error);
             }
 
             attachment = result.path;
@@ -249,6 +254,15 @@ const createPost = async (req, res) => {
             attachment: attachment
         });
 
+        await logAudit({
+            req,
+            action: "POST_CREATED",
+            targetType: "Post",
+            targetId: post._id,
+            outcome: "SUCCESS",
+            details: `Created post "${post.post_title}" in a/${community}`
+        });
+
         return res.redirect(
             `/view-post/${post._id}`
         );
@@ -260,9 +274,11 @@ const createPost = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Error creating post."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Error creating post."
+        });
     }
 };
 
@@ -280,9 +296,11 @@ const showPost = async (req, res) => {
 
         if (!mongoose.isObjectIdOrHexString(id)) {
 
-            return res.status(400).send(
-                "Invalid post ID."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid post ID."
+            });
         }
 
         const user = req.session.user;
@@ -295,9 +313,11 @@ const showPost = async (req, res) => {
 
         if (!post) {
 
-            return res.status(404).send(
-                "Post not found."
-            );
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "Post not found."
+            });
         }
 
         const canEditPost = canEditContent(req.authUser, post.user_id);
@@ -310,9 +330,11 @@ const showPost = async (req, res) => {
 
         if (!post_user) {
 
-            return res.status(404).send(
-                "Post author not found."
-            );
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "Post author not found."
+            });
         }
 
         // Retrieve comments and nested replies.
@@ -384,9 +406,11 @@ const showPost = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Server error."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Server error."
+        });
     }
 };
 
@@ -400,9 +424,11 @@ const redirectPost = (req, res) => {
 
     if (!mongoose.isObjectIdOrHexString(id)) {
 
-        return res.status(400).send(
-            "Invalid post ID."
-        );
+        return res.status(400).render("error", {
+            statusCode: 400,
+            title: "Bad Request",
+            message: "Invalid post ID."
+        });
     }
 
     return res.redirect(`/view-post/${id}`);
@@ -419,23 +445,38 @@ const showEditPost = async (req, res) => {
         const { id } = req.params;
 
         if (!mongoose.isObjectIdOrHexString(id)) {
-            return res.status(400).send(
-                "Invalid post ID."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid post ID."
+            });
         }
 
         const post = await Post.findById(id).lean();
 
         if (!post) {
-            return res.status(404).send(
-                "Post not found."
-            );
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "Post not found."
+            });
         }
 
         if (!canEditContent(req.authUser, post.user_id)) {
-            return res.status(403).send(
-                "You cannot edit another user's post."
-            );
+            await logAudit({
+                req,
+                action: "POST_EDIT_BLOCKED",
+                targetType: "Post",
+                targetId: id,
+                outcome: "BLOCKED",
+                details: "Attempted to open edit page for another user's post."
+            });
+
+            return res.status(403).render("error", {
+                statusCode: 403,
+                title: "Access Denied",
+                message: "You cannot edit another user's post."
+            });
         }
 
         return res.render("editpostpage", {
@@ -450,9 +491,11 @@ const showEditPost = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Unable to retrieve post."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to retrieve post."
+        });
     }
 };
 
@@ -472,25 +515,40 @@ const updatePost = async (req, res) => {
         } = req.body || {};
 
         if (!mongoose.isObjectIdOrHexString(id)) {
-            return res.status(400).send(
-                "Invalid post ID."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid post ID."
+            });
         }
 
         const post = await Post.findById(id);
 
         if (!post) {
-            return res.status(404).send(
-                "Post not found."
-            );
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "Post not found."
+            });
         }
 
         // Verify ownership.
 
         if (!canEditContent(req.authUser, post.user_id)) {
-            return res.status(403).send(
-                "You cannot edit another user's post."
-            );
+            await logAudit({
+                req,
+                action: "POST_EDIT_BLOCKED",
+                targetType: "Post",
+                targetId: id,
+                outcome: "BLOCKED",
+                details: "Attempted to update another user's post."
+            });
+
+            return res.status(403).render("error", {
+                statusCode: 403,
+                title: "Access Denied",
+                message: "You cannot edit another user's post."
+            });
         }
 
         // Validate title.
@@ -500,9 +558,11 @@ const updatePost = async (req, res) => {
             !post_title.trim() ||
             post_title.length > 150
         ) {
-            return res.status(400).send(
-                "Post title must contain 1–150 characters."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Post title must contain 1–150 characters."
+            });
         }
 
         // Validate content.
@@ -512,9 +572,11 @@ const updatePost = async (req, res) => {
             !post_content.trim() ||
             post_content.length > 10000
         ) {
-            return res.status(400).send(
-                "Post content must contain 1–10000 characters."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Post content must contain 1–10000 characters."
+            });
         }
 
         // Update only permitted fields.
@@ -537,10 +599,21 @@ const updatePost = async (req, res) => {
         );
 
         if (result.matchedCount !== 1) {
-            return res.status(409).send(
-                "Post is no longer available for editing."
-            );
+            return res.status(409).render("error", {
+                statusCode: 409,
+                title: "Conflict",
+                message: "Post is no longer available for editing."
+            });
         }
+
+        await logAudit({
+            req,
+            action: "POST_UPDATED",
+            targetType: "Post",
+            targetId: id,
+            outcome: "SUCCESS",
+            details: `Updated post "${post_title.trim()}"`
+        });
 
         return res.redirect(`/view-post/${id}`);
 
@@ -551,9 +624,11 @@ const updatePost = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Unable to update post."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to update post."
+        });
     }
 };
 
@@ -568,17 +643,21 @@ const deletePost = async (req, res) => {
         const { id } = req.params;
 
         if (!mongoose.isObjectIdOrHexString(id)) {
-            return res.status(400).send(
-                "Invalid post ID."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid post ID."
+            });
         }
 
         const post = await Post.findById(id).lean();
 
         if (!post) {
-            return res.status(404).send(
-                "Post not found."
-            );
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "Post not found."
+            });
         }
 
         const allowed = await canDeleteContent(
@@ -588,9 +667,20 @@ const deletePost = async (req, res) => {
         );
 
         if (!allowed) {
-            return res.status(403).send(
-                "You do not have permission to delete this post."
-            );
+            await logAudit({
+                req,
+                action: "POST_DELETE_BLOCKED",
+                targetType: "Post",
+                targetId: id,
+                outcome: "BLOCKED",
+                details: `Unauthorized delete attempt on post in a/${post.community_name}`
+            });
+
+            return res.status(403).render("error", {
+                statusCode: 403,
+                title: "Access Denied",
+                message: "You do not have permission to delete this post."
+            });
         }
 
         // Delete the post using its checked attributes.
@@ -602,15 +692,26 @@ const deletePost = async (req, res) => {
         });
 
         if (result.deletedCount !== 1) {
-            return res.status(409).send(
-                "Post is no longer available."
-            );
+            return res.status(409).render("error", {
+                statusCode: 409,
+                title: "Conflict",
+                message: "Post is no longer available."
+            });
         }
 
         // Delete comments associated with the post.
 
         await Comment.deleteMany({
             parent_post_id: id
+        });
+
+        await logAudit({
+            req,
+            action: "POST_DELETED",
+            targetType: "Post",
+            targetId: id,
+            outcome: "SUCCESS",
+            details: `Deleted post "${post.post_title}" from a/${post.community_name}`
         });
 
         return res.redirect("/");
@@ -622,9 +723,11 @@ const deletePost = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Unable to delete post."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to delete post."
+        });
     }
 };
 

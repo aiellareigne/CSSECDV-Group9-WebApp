@@ -4,6 +4,7 @@ const Post = require("../models/Post");
 const Comment = require("../models/Comment");
 
 const {canEditContent, canDeleteContent} = require("../middleware/authorization");
+const { logAudit } = require("../services/auditService");
 
 // ==================================================
 // SUBMIT COMMENT AND NESTED REPLIES
@@ -30,9 +31,11 @@ const createComment = async (req, res) => {
             typeof refId !== "string" ||
             !mongoose.isObjectIdOrHexString(refId)
         ) {
-            return res.status(400).send(
-                "Invalid reference ID."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid reference ID."
+            });
         }
 
         // Validate comment content.
@@ -42,9 +45,11 @@ const createComment = async (req, res) => {
             !content.trim() ||
             content.length > 2000
         ) {
-            return res.status(400).send(
-                "Invalid comment content."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid comment content."
+            });
         }
 
         let parentPostId;
@@ -67,9 +72,11 @@ const createComment = async (req, res) => {
                 .lean();
 
             if (!refComment) {
-                return res.status(404).send(
-                    "Parent resource not found."
-                );
+                return res.status(404).render("error", {
+                    statusCode: 404,
+                    title: "Not Found",
+                    message: "Parent resource not found."
+                });
             }
 
             parentPostId = refComment.parent_post_id;
@@ -78,9 +85,11 @@ const createComment = async (req, res) => {
             // Verify that the original post exists.
 
             if (!parentPostId) {
-                return res.status(404).send(
-                    "Parent post not found."
-                );
+                return res.status(404).render("error", {
+                    statusCode: 404,
+                    title: "Not Found",
+                    message: "Parent post not found."
+                });
             }
 
             const parentExists = await Post.exists({
@@ -88,19 +97,30 @@ const createComment = async (req, res) => {
             });
 
             if (!parentExists) {
-                return res.status(404).send(
-                    "Parent post not found."
-                );
+                return res.status(404).render("error", {
+                    statusCode: 404,
+                    title: "Not Found",
+                    message: "Parent post not found."
+                });
             }
         }
 
         // Create the comment using the authenticated user ID.
 
-        await Comment.create({
+        const createdComment = await Comment.create({
             user_id: user.userID,
             parent_post_id: parentPostId,
             parent_comment_id: parentCommentId,
             comment_content: content.trim()
+        });
+
+        await logAudit({
+            req,
+            action: "COMMENT_CREATED",
+            targetType: "Comment",
+            targetId: createdComment._id,
+            outcome: "SUCCESS",
+            details: `Added comment on post ${parentPostId}`
         });
 
         // Redirect to the original post.
@@ -116,9 +136,11 @@ const createComment = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Error posting comment."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Error posting comment."
+        });
     }
 };
 
@@ -133,19 +155,38 @@ const showEditComment = async (req, res) => {
         const { id } = req.params;
 
         if (!mongoose.isObjectIdOrHexString(id)) {
-            return res.status(400).send("Invalid comment ID.");
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid comment ID."
+            });
         }
 
         const comment = await Comment.findById(id).lean();
 
         if (!comment) {
-            return res.status(404).send("Comment not found.");
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "Comment not found."
+            });
         }
 
         if (!canEditContent(req.authUser, comment.user_id)) {
-            return res.status(403).send(
-                "You cannot edit another user's comment."
-            );
+            await logAudit({
+                req,
+                action: "COMMENT_EDIT_BLOCKED",
+                targetType: "Comment",
+                targetId: id,
+                outcome: "BLOCKED",
+                details: "Attempted to open edit page for another user's comment."
+            });
+
+            return res.status(403).render("error", {
+                statusCode: 403,
+                title: "Access Denied",
+                message: "You cannot edit another user's comment."
+            });
         }
 
         return res.render("editcommentpage", {
@@ -157,9 +198,11 @@ const showEditComment = async (req, res) => {
 
         console.error("Comment retrieval failed:", error.name);
 
-        return res.status(500).send(
-            "Unable to retrieve comment."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to retrieve comment."
+        });
     }
 };
 
@@ -175,19 +218,38 @@ const updateComment = async (req, res) => {
         const { comment_content } = req.body || {};
 
         if (!mongoose.isObjectIdOrHexString(id)) {
-            return res.status(400).send("Invalid comment ID.");
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid comment ID."
+            });
         }
 
         const comment = await Comment.findById(id);
 
         if (!comment) {
-            return res.status(404).send("Comment not found.");
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "Comment not found."
+            });
         }
 
         if (!canEditContent(req.authUser, comment.user_id)) {
-            return res.status(403).send(
-                "You cannot edit another user's comment."
-            );
+            await logAudit({
+                req,
+                action: "COMMENT_EDIT_BLOCKED",
+                targetType: "Comment",
+                targetId: id,
+                outcome: "BLOCKED",
+                details: "Attempted to update another user's comment."
+            });
+
+            return res.status(403).render("error", {
+                statusCode: 403,
+                title: "Access Denied",
+                message: "You cannot edit another user's comment."
+            });
         }
 
         if (
@@ -195,9 +257,11 @@ const updateComment = async (req, res) => {
             !comment_content.trim() ||
             comment_content.length > 2000
         ) {
-            return res.status(400).send(
-                "Comment must contain 1–2000 characters."
-            );
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Comment must contain 1–2000 characters."
+            });
         }
 
         const result = await Comment.updateOne(
@@ -216,10 +280,21 @@ const updateComment = async (req, res) => {
         );
 
         if (result.matchedCount !== 1) {
-            return res.status(409).send(
-                "Comment is no longer available."
-            );
+            return res.status(409).render("error", {
+                statusCode: 409,
+                title: "Conflict",
+                message: "Comment is no longer available."
+            });
         }
+
+        await logAudit({
+            req,
+            action: "COMMENT_UPDATED",
+            targetType: "Comment",
+            targetId: id,
+            outcome: "SUCCESS",
+            details: `Updated comment on post ${comment.parent_post_id}`
+        });
 
         return res.redirect(
             `/view-post/${comment.parent_post_id}`
@@ -229,9 +304,11 @@ const updateComment = async (req, res) => {
 
         console.error("Comment update failed:", error.name);
 
-        return res.status(500).send(
-            "Unable to update comment."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to update comment."
+        });
     }
 };
 
@@ -246,13 +323,21 @@ const deleteComment = async (req, res) => {
         const { id } = req.params;
 
         if (!mongoose.isObjectIdOrHexString(id)) {
-            return res.status(400).send("Invalid comment ID.");
+            return res.status(400).render("error", {
+                statusCode: 400,
+                title: "Bad Request",
+                message: "Invalid comment ID."
+            });
         }
 
         const comment = await Comment.findById(id).lean();
 
         if (!comment) {
-            return res.status(404).send("Comment not found.");
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "Comment not found."
+            });
         }
 
         const post = await Post.findById(
@@ -260,7 +345,11 @@ const deleteComment = async (req, res) => {
         ).lean();
 
         if (!post) {
-            return res.status(404).send("Parent post not found.");
+            return res.status(404).render("error", {
+                statusCode: 404,
+                title: "Not Found",
+                message: "Parent post not found."
+            });
         }
 
         const allowed = await canDeleteContent(
@@ -270,9 +359,20 @@ const deleteComment = async (req, res) => {
         );
 
         if (!allowed) {
-            return res.status(403).send(
-                "You do not have permission to delete this comment."
-            );
+            await logAudit({
+                req,
+                action: "COMMENT_DELETE_BLOCKED",
+                targetType: "Comment",
+                targetId: id,
+                outcome: "BLOCKED",
+                details: `Unauthorized delete attempt on comment in a/${post.community_name}`
+            });
+
+            return res.status(403).render("error", {
+                statusCode: 403,
+                title: "Access Denied",
+                message: "You do not have permission to delete this comment."
+            });
         }
 
         // Preserve replies by moving them to the
@@ -298,10 +398,21 @@ const deleteComment = async (req, res) => {
         });
 
         if (result.deletedCount !== 1) {
-            return res.status(409).send(
-                "Comment is no longer available."
-            );
+            return res.status(409).render("error", {
+                statusCode: 409,
+                title: "Conflict",
+                message: "Comment is no longer available."
+            });
         }
+
+        await logAudit({
+            req,
+            action: "COMMENT_DELETED",
+            targetType: "Comment",
+            targetId: comment._id,
+            outcome: "SUCCESS",
+            details: `Deleted comment on post ${post._id} in a/${post.community_name}`
+        });
 
         return res.redirect(`/view-post/${post._id}`);
 
@@ -309,9 +420,11 @@ const deleteComment = async (req, res) => {
 
         console.error("Comment deletion failed:", error.name);
 
-        return res.status(500).send(
-            "Unable to delete comment."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to delete comment."
+        });
     }
 };
 

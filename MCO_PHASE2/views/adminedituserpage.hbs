@@ -24,7 +24,10 @@
 
             <p>{{targetUser.email}}</p>
 
+            <div class="password-error" id="clientError" style="display: none;"></div>
+
             <form
+                id="editUserForm"
                 action="/admin/users/{{targetUser._id}}/edit"
                 method="POST"
             >
@@ -156,6 +159,23 @@
         </div>
 
     </main>
+
+    <script>
+        document.getElementById("editUserForm").addEventListener("submit", function (e) {
+            const role = document.getElementById("role").value;
+            const checked = document.querySelectorAll('input[name="managedCommunities"]:checked');
+            const clientError = document.getElementById("clientError");
+
+            if (role === "Moderator" && checked.length === 0) {
+                e.preventDefault();
+                clientError.textContent = "Please assign at least one community to a Moderator.";
+                clientError.style.display = "block";
+                return;
+            }
+
+            clientError.style.display = "none";
+        });
+    </script>
 
 </body>
 </html>

@@ -1,4 +1,5 @@
 const User = require("../models/User");
+const { logAudit } = require("../services/auditService");
 
 const {
     validatePassword,
@@ -90,6 +91,15 @@ const changePassword = async (req, res) => {
             );
 
         if (!currentPasswordValid) {
+            await logAudit({
+                req,
+                action: "PASSWORD_CHANGE_FAILED",
+                targetType: "User",
+                targetId: user._id,
+                outcome: "FAILURE",
+                details: "Incorrect current password provided during password change."
+            });
+
             return reject(
                 "Current password is incorrect.",
                 403
@@ -166,9 +176,6 @@ const changePassword = async (req, res) => {
         ].slice(0, PASSWORD_HISTORY_LIMIT);
 
         // Update password and invalidate older sessions.
-        // Conditional update prevents simultaneous
-        // password-change requests from overwriting
-        // each other's changes.
 
         const updatedUser =
             await User.findOneAndUpdate(
@@ -201,6 +208,15 @@ const changePassword = async (req, res) => {
             );
         }
 
+        await logAudit({
+            req,
+            action: "PASSWORD_CHANGED",
+            targetType: "User",
+            targetId: user._id,
+            outcome: "SUCCESS",
+            details: `Password successfully updated for ${req.session.user.user_name}`
+        });
+
         // Destroy the current authenticated session.
 
         return req.session.destroy((error) => {
@@ -215,9 +231,11 @@ const changePassword = async (req, res) => {
                     error.name
                 );
 
-                return res.status(500).send(
-                    "Password changed. Please log in again."
-                );
+                return res.status(500).render("error", {
+                    statusCode: 500,
+                    title: "Server Error",
+                    message: "Password changed. Please log in again."
+                });
             }
 
             return res.redirect(
@@ -232,9 +250,11 @@ const changePassword = async (req, res) => {
             error.name
         );
 
-        return res.status(500).send(
-            "Unable to change password."
-        );
+        return res.status(500).render("error", {
+            statusCode: 500,
+            title: "Server Error",
+            message: "Unable to change password."
+        });
     }
 };
 

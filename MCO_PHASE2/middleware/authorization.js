@@ -1,20 +1,43 @@
 const Community = require("../models/Community");
+const { logAudit } = require("../services/auditService");
 
 // RBAC
 const requireRole = (...allowedRoles) => {
 
-    return (req, res, next) => {
+    return async (req, res, next) => {
 
         if (!req.authUser) {
-            return res.status(401).send(
-                "Authentication required."
-            );
+            await logAudit({
+                req,
+                action: "ACCESS_BLOCKED_UNAUTHENTICATED",
+                targetType: "Route",
+                targetId: req.originalUrl,
+                outcome: "BLOCKED",
+                details: `Unauthenticated access attempt to ${req.method} ${req.originalUrl}`
+            });
+
+            return res.status(401).render("error", {
+                statusCode: 401,
+                title: "Authentication Required",
+                message: "Please log in to access this page."
+            });
         }
 
         if (!allowedRoles.includes(req.authUser.role)) {
-            return res.status(403).send(
-                "Access denied."
-            );
+            await logAudit({
+                req,
+                action: "ACCESS_BLOCKED_FORBIDDEN",
+                targetType: "Route",
+                targetId: req.originalUrl,
+                outcome: "BLOCKED",
+                details: `Role ${req.authUser.role} denied access to ${req.method} ${req.originalUrl} (allowed: ${allowedRoles.join(", ")})`
+            });
+
+            return res.status(403).render("error", {
+                statusCode: 403,
+                title: "Access Denied",
+                message: "You do not have permission to access this resource."
+            });
         }
 
         return next();

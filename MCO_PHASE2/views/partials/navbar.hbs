@@ -1,0 +1,123 @@
+<!-- Shared Role-Aware Header -->
+<header>
+    <div class="logoname">
+        <a href="/" style="display: flex; align-items: center; text-decoration: none; color: inherit;">
+            <img class="logo" src="/pictures/logo.png" alt="AnimoMeet Logo">
+            <h1 class="sitetext">AnimoMeet</h1>
+        </a>
+    </div>
+
+    <form action="/" method="GET">
+        <div class="searchbar">
+            <span class="searchicon material-symbols-outlined">search</span>
+            <input class="searchinput" type="search" name="q" placeholder="Search AnimoMeet">
+        </div>
+    </form>
+
+    <div class="options">
+        {{#if @root.currentUser}}
+            <a class="create" href="/create-post">Create</a>
+
+            {{#if (eq @root.currentUser.role "Admin")}}
+                <a class="create" href="/admin/users">Admin Panel</a>
+                <a class="create" href="/admin/logs">Audit Logs</a>
+            {{/if}}
+
+            {{#if (eq @root.currentUser.role "Moderator")}}
+                <a class="create" href="/mod">Mod Dashboard</a>
+            {{/if}}
+        {{/if}}
+
+        <div class="profdd">
+            <img
+                class="profile"
+                src="{{#if @root.currentUser.user_pfp}}{{@root.currentUser.user_pfp}}{{else}}/pictures/account.png{{/if}}"
+                alt="Account Menu"
+                onerror="this.onerror=null; this.src='/pictures/account.png';"
+            >
+            <div class="profoptions">
+                {{#if @root.currentUser}}
+                    <a href="/profile">My Profile ({{@root.currentUser.role}})</a>
+                    <a href="/change-password">Change Password</a>
+
+                    {{#if (eq @root.currentUser.role "Admin")}}
+                        <a href="/admin/users">Admin Dashboard</a>
+                        <a href="/admin/logs">Audit Log Viewer</a>
+                    {{/if}}
+
+                    {{#if (eq @root.currentUser.role "Moderator")}}
+                        <a href="/mod">Moderator Dashboard</a>
+                    {{/if}}
+
+                    <form action="/logout" method="POST">
+                        <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
+                        <button type="submit">Log Out</button>
+                    </form>
+                {{else}}
+                    <a href="/login">Log-in</a>
+                    <a href="/register">Register</a>
+                {{/if}}
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- Shared Role-Aware Side Panel -->
+<aside>
+    <nav>
+        <h1 class="navitext">Navigation Bar</h1>
+        <div class="navcontainer">
+            <a class="navbox" href="/">
+                <img src="/pictures/home.png" alt="Home Logo">
+                <div>Home</div>
+            </a>
+            <a class="navbox" href="/trending">
+                <img src="/pictures/trending.png" alt="Trending Logo">
+                <div>Trending</div>
+            </a>
+            <a class="navbox" href="/explore">
+                <img src="/pictures/explore.png" alt="Explore Logo">
+                <div>Explore</div>
+            </a>
+
+            {{#if @root.currentUser}}
+                <a class="navbox" href="/profile">
+                    <img src="/pictures/account.png" alt="Profile Logo">
+                    <div>Profile</div>
+                </a>
+
+                {{#if (eq @root.currentUser.role "Moderator")}}
+                    <a class="navbox" href="/mod">
+                        <img src="/pictures/explore.png" alt="Moderator Logo">
+                        <div>Mod Panel</div>
+                    </a>
+                {{/if}}
+
+                {{#if (eq @root.currentUser.role "Admin")}}
+                    <a class="navbox" href="/admin/users">
+                        <img src="/pictures/account.png" alt="Admin Logo">
+                        <div>Admin Panel</div>
+                    </a>
+                    <a class="navbox" href="/admin/logs">
+                        <img src="/pictures/trending.png" alt="Audit Logs Logo">
+                        <div>Audit Logs</div>
+                    </a>
+                {{/if}}
+            {{/if}}
+        </div>
+    </nav>
+
+    {{#if communities}}
+        <div class="communities">
+            <h1 class="commtext">Communities</h1>
+            <div class="commcontainer">
+                {{#each communities}}
+                    <a class="commbox" href="/community/{{this.community_name}}">
+                        <img src="{{this.community_pfp}}" alt="{{this.community_name}}">
+                        <div>a/{{this.community_name}}</div>
+                    </a>
+                {{/each}}
+            </div>
+        </div>
+    {{/if}}
+</aside>

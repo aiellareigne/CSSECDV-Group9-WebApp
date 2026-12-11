@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Security Audit Logs | AnimoMeet</title>
+
+    <link rel="icon" href="/pictures/logo.png">
+    <link rel="stylesheet" href="/css/design.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@100..900&display=swap">
+    <style>
+        html, body {
+            overflow-y: auto !important;
+            height: auto !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logoname">
+            <a href="/" style="display: flex; align-items: center; text-decoration: none; color: inherit;">
+                <img class="logo" src="/pictures/logo.png" alt="AnimoMeet Logo">
+                <h1 class="sitetext">AnimoMeet</h1>
+            </a>
+        </div>
+        <div class="options">
+            <a class="create" href="/">Home</a>
+            <a class="create" href="/admin/users">User Management</a>
+            <a class="create" href="/profile">Profile</a>
+        </div>
+    </header>
+
+    <main class="admin-page">
+
+        <div class="admin-container">
+
+            <h1>Security Audit Log Viewer</h1>
+            <p>Read-only chronological trail of authentication, access control, administrative, and moderation events.</p>
+
+            <!-- Search & Filter Controls -->
+            <form action="/admin/logs" method="GET" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 20px 0; padding: 16px; background: #f8f9fa; border-radius: 10px;">
+                <div style="flex: 2; min-width: 200px;">
+                    <label for="search" style="display: block; font-weight: 600; margin-bottom: 4px;">Search</label>
+                    <input
+                        type="text"
+                        id="search"
+                        name="search"
+                        value="{{filters.search}}"
+                        placeholder="Username, action, target ID, IP, or details..."
+                        maxlength="100"
+                        style="width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #ccc;"
+                    >
+                </div>
+
+                <div style="flex: 1; min-width: 140px;">
+                    <label for="role" style="display: block; font-weight: 600; margin-bottom: 4px;">Actor Role</label>
+                    <select id="role" name="role" class="admin-select" style="width: 100%; padding: 8px 10px;">
+                        <option value="">All Roles</option>
+                        <option value="Admin" {{#if (eq filters.role "Admin")}}selected{{/if}}>Admin</option>
+                        <option value="Moderator" {{#if (eq filters.role "Moderator")}}selected{{/if}}>Moderator</option>
+                        <option value="Student" {{#if (eq filters.role "Student")}}selected{{/if}}>Student</option>
+                        <option value="Anonymous" {{#if (eq filters.role "Anonymous")}}selected{{/if}}>Anonymous</option>
+                    </select>
+                </div>
+
+                <div style="flex: 1; min-width: 160px;">
+                    <label for="action" style="display: block; font-weight: 600; margin-bottom: 4px;">Event Action</label>
+                    <select id="action" name="action" class="admin-select" style="width: 100%; padding: 8px 10px;">
+                        <option value="">All Actions</option>
+                        {{#each distinctActions}}
+                            <option value="{{this}}" {{#if (eq ../filters.action this)}}selected{{/if}}>
+                                {{this}}
+                            </option>
+                        {{/each}}
+                    </select>
+                </div>
+
+                <div style="flex: 1; min-width: 140px;">
+                    <label for="outcome" style="display: block; font-weight: 600; margin-bottom: 4px;">Outcome</label>
+                    <select id="outcome" name="outcome" class="admin-select" style="width: 100%; padding: 8px 10px;">
+                        <option value="">All Outcomes</option>
+                        <option value="SUCCESS" {{#if (eq filters.outcome "SUCCESS")}}selected{{/if}}>SUCCESS</option>
+                        <option value="FAILURE" {{#if (eq filters.outcome "FAILURE")}}selected{{/if}}>FAILURE</option>
+                        <option value="BLOCKED" {{#if (eq filters.outcome "BLOCKED")}}selected{{/if}}>BLOCKED</option>
+                    </select>
+                </div>
+
+                <div style="flex: 1; min-width: 150px;">
+                    <label for="date" style="display: block; font-weight: 600; margin-bottom: 4px;">Date (UTC)</label>
+                    <input
+                        type="date"
+                        id="date"
+                        name="date"
+                        value="{{filters.date}}"
+                        style="width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #ccc;"
+                    >
+                </div>
+
+                <div style="display: flex; gap: 8px;">
+                    <button type="submit" class="password-submit" style="margin: 0; padding: 9px 16px;">
+                        Filter
+                    </button>
+                    <a href="/admin/logs" class="password-back" style="margin: 0; padding: 9px 14px;">
+                        Reset
+                    </a>
+                </div>
+            </form>
+
+            <p style="font-size: 0.9rem; color: #555; margin-bottom: 10px;">
+                Showing {{totalShown}} log record(s) (read-only, newest first).
+            </p>
+
+            <!-- Read-Only Log Table (No Edit/Delete Controls) -->
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Actor</th>
+                            <th>Role</th>
+                            <th>Action</th>
+                            <th>Target</th>
+                            <th>Outcome</th>
+                            <th>IP Address</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{#each logs}}
+                            <tr>
+                                <td style="white-space: nowrap;">{{formattedTimestamp}}</td>
+                                <td>{{actorUsername}}</td>
+                                <td>{{actorRole}}</td>
+                                <td><strong>{{action}}</strong></td>
+                                <td>
+                                    {{targetType}}
+                                    {{#if targetId}}
+                                        <br><small style="color: #666;">{{targetId}}</small>
+                                    {{/if}}
+                                </td>
+                                <td>
+                                    {{#if (eq outcome "SUCCESS")}}
+                                        <span class="status-active">SUCCESS</span>
+                                    {{else}}
+                                        <span class="status-banned">{{outcome}}</span>
+                                    {{/if}}
+                                </td>
+                                <td>{{ipAddress}}</td>
+                                <td>{{details}}</td>
+                            </tr>
+                        {{else}}
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 20px;">
+                                    No audit log entries match the current filter criteria.
+                                </td>
+                            </tr>
+                        {{/each}}
+                    </tbody>
+                </table>
+            </div>
+
+            <a class="password-back" href="/admin/users">
+                Back to Admin Dashboard
+            </a>
+
+        </div>
+
+    </main>
+
+</body>
+</html>
