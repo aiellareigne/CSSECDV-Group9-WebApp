@@ -418,49 +418,105 @@ Automated backend test coverage is currently under development.
 
 ## Security Implementation
 
-### Implemented
+AnimoMeet implements multiple security controls to protect user accounts, restrict unauthorized operations, and validate incoming application data.
 
-- bcrypt password hashing
-- Session-based authentication
-- Environment variable configuration
-- Removal of hardcoded session secrets
-- Dependency vulnerability remediation
-- MongoDB ObjectId validation for selected routes
-- Duplicate email registration handling
-- Profile ownership restrictions
-- Selected server-side input validation
-- Restricted Handlebars prototype access
-- Removal of unnecessary sensitive debug logs
+### Authentication and Password Security
 
-### Under Development
+- Passwords are hashed using bcrypt with a salt and a cost factor of 12.
+- Passwords must contain at least 12 characters, including uppercase letters, lowercase letters, numbers, and special characters.
+- Password history prevents users from reusing previous passwords.
+- A minimum password age of 24 hours is enforced.
+- Accounts are temporarily locked after five consecutive unsuccessful login attempts.
+- Login rate limiting provides additional protection against excessive authentication requests.
+- Users can recover their accounts through configured security questions.
+- Previous successful and unsuccessful login activity is recorded.
 
-- Role-based access control (RBAC)
-- Admin, Moderator, and Student roles
-- Moderator community scope restrictions
-- Account banning
-- Strong password policies
-- Change-password functionality
-- Secure session cookies
-- Session regeneration
-- Persistent session storage
-- Login rate limiting
-- Post and comment ownership checks
-- NoSQL injection prevention
-- CSRF protection
-- Security headers
-- Secure image upload validation
-- Backend automated testing
-- Database seeding
+### Session Management
 
-Image uploads are temporarily disabled until secure
-file validation is implemented.
+- Sessions use HTTP-only cookies.
+- SameSite cookie protection is enabled.
+- Session cookies have a 30-minute inactivity expiration period.
+- Session identifiers are regenerated upon successful authentication.
+- Sessions are destroyed when users log out.
+- Account security changes invalidate existing sessions through session versioning.
 
-Post editing and deletion are pending implementation
-of proper authorization and ownership checks.
+### Role-Based Access Control
 
-The application is currently intended for local development
-and should not be deployed publicly until the remaining
-security controls have been implemented and tested.
+The application supports three user roles:
+
+| Role | Permissions |
+|---|---|
+| Student | Participate in communities and manage personally owned content. |
+| Moderator | Student privileges and content moderation within assigned communities. |
+| Admin | Account management, role assignment, community assignment, account banning, and moderation across all communities. |
+
+Authorization is enforced through reusable backend middleware and controller-level permission checks. Public registration is restricted to Student accounts.
+
+### Resource Ownership
+
+Users may edit their own posts and comments. Deletion of another user's content is restricted to Administrators and Moderators with the appropriate community assignment.
+
+Authorization is enforced on the server regardless of whether action buttons are visible on the frontend.
+
+### Input Validation and Security Hardening
+
+- Server-side input type, format, and length validation.
+- Explicit selection of permitted database update fields.
+- Rejection of suspicious MongoDB operator keys.
+- HTTP security headers through Helmet.
+- Session-based CSRF token validation.
+- Image upload validation through Sharp.
+- Randomly generated filenames for uploaded images.
+- Maximum upload size of 5 MB.
+- Image uploads restricted to JPEG, PNG, and WebP.
+
+### Database Seeding
+
+To initialize demonstration accounts and sample posts:
+
+```bash
+npm run seed
+```
+
+The seed script preserves existing accounts and avoids intentionally duplicating demonstration records.
+
+Newly seeded demonstration accounts:
+
+| Email | Role |
+|---|---|
+| admin@example.com | Admin |
+| moderator@example.com | Moderator |
+| student1@example.com | Student |
+| student2@example.com | Student |
+
+Initial password for newly seeded accounts: `AnimoMeet123!`
+
+These credentials are intended exclusively for local development and academic demonstration. Existing accounts retain their original passwords.
+
+### Automated Testing
+
+Run the automated security tests using:
+
+```bash
+npm test
+```
+
+The tests cover password validation, password hashing, password history, minimum password age, role-based authorization, resource ownership, NoSQL injection rejection, and CSRF protection.
+
+Database-dependent authorization and complete application workflows are additionally verified through manual regression testing.
+
+### Development Limitations
+
+This application is configured for local academic demonstration rather than production deployment.
+
+- HTTPS enforcement is disabled for local HTTP development.
+- Session storage and rate limiting use in-memory storage.
+- Content Security Policy permits inline JavaScript for compatibility with existing frontend functionality.
+- Uploaded images are stored locally and are publicly accessible through their generated URLs.
+- Unused uploaded files are not automatically removed.
+- Certain multi-document database operations are not transactional.
+
+Additional hardening would be required before deploying the application to a production environment.
 
 ## Test Accounts and Database Seeding
 
