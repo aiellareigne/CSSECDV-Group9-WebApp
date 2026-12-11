@@ -31,5 +31,8 @@
   },
   "allowScripts": {
     "bcrypt@6.0.0": true
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
   }
 }
