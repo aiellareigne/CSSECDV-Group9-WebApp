@@ -83,6 +83,25 @@ const getProfileData = async (userId) => {
 // VIEW OWN PROFILE
 // ==================================================
 
+
+const formatLoginActivity = (date) => {
+
+    if (!date) {
+        return "No previous activity recorded.";
+    }
+
+    return new Date(date).toLocaleString("en-PH", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+    });
+};
+
 const showProfile = async (req, res) => {
 
     try {
@@ -93,11 +112,30 @@ const showProfile = async (req, res) => {
             user.userID
         );
 
+        const previousActivity = req.session.loginActivity;
+
+        const loginActivity = previousActivity
+            ? {
+                lastSuccessfulLogin: formatLoginActivity(
+                    previousActivity.lastSuccessfulLogin
+                ),
+
+                lastFailedLogin: formatLoginActivity(
+                    previousActivity.lastFailedLogin
+                )
+            }
+            : null;
+
+        // Display the notification only once.
+
+        delete req.session.loginActivity;
+
         return res.render("viewprofilepage", {
             user,
             currentUser: user,
             isOwnProfile: true,
-            ...profileData
+            ...profileData,
+            loginActivity
         });
 
     } catch (error) {

@@ -3,16 +3,25 @@ const {
     hashPassword,
     verifyPassword
 } = require("../services/passwordService");
+
 const User = require("../models/User");
+
+const MAX_LOGIN_ATTEMPTS = 5;
+
+const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
+
+const INVALID_CREDENTIALS =
+    "Invalid credentials. Please try again.";
 
 // ==================================================
 // SHOW LOGIN PAGE
 // ==================================================
 
 const showLogin = (req, res) => {
+
     if (req.session.user) {
         return res.redirect("/profile");
-    } 
+    }
 
     return res.render("loginpage", {
         passwordChanged:
@@ -25,58 +34,234 @@ const showLogin = (req, res) => {
 // ==================================================
 
 const login = async (req, res) => {
-    const { email, password } = req.body;
+
+    const rejectLogin = (
+        message = INVALID_CREDENTIALS,
+        status = 401
+    ) => {
+        return res.status(status).render("loginpage", {
+            error: message
+        });
+    };
 
     try {
+
+        const { email, password } = req.body || {};
+
+        // ==================================================
+        // 1. VALIDATE INPUT
+        // ==================================================
 
         if (
             typeof email !== "string" ||
             typeof password !== "string" ||
             !email.trim() ||
+            email.length > 254 ||
             !password ||
             Buffer.byteLength(password, "utf8") > 72
         ) {
             return res.status(400).render("loginpage", {
-                error: "Invalid credentials. Please try again."
+                error: INVALID_CREDENTIALS
             });
         }
 
-        const user = await User.findOne({ email }).select("+password");
+        // Retry if another login request modifies
+        // the account at the same time.
 
-        if (!user) {
-            return res.render("loginpage", {
-                error: "Invalid credentials. Please try again."
-            });
+        for (let retry = 0; retry < 5; retry++) {
+
+            // ==================================================
+            // 2. RETRIEVE USER
+            // ==================================================
+
+            const user = await User.findOne({ email })
+                .select("+password");
+
+            if (!user) {
+                return rejectLogin();
+            }
+
+            const now = new Date();
+
+            // Conditional filter to prevent concurrent requests
+            // from overwriting each other's login counters.
+
+            const accountFilter = {
+                _id: user._id,
+                password: user.password,
+                sessionVersion: user.sessionVersion,
+                failedLoginAttempts: user.failedLoginAttempts,
+                lockUntil: user.lockUntil,
+                isBanned: false
+            };
+
+            // ==================================================
+            // 3. CHECK IF ACCOUNT IS BANNED
+            // ==================================================
+
+            if (user.isBanned) {
+                return rejectLogin();
+            }
+
+            // ==================================================
+            // 4. CHECK TEMPORARY ACCOUNT LOCKOUT
+            // ==================================================
+
+            if (user.lockUntil && user.lockUntil > now) {
+
+                await User.updateOne(
+                    accountFilter,
+                    {
+                        $set: {
+                            lastFailedLogin: now
+                        }
+                    }
+                );
+
+                // Calculate remaining lockout duration.
+
+                const remainingMinutes = Math.max(
+                    1,
+                    Math.ceil(
+                        (user.lockUntil.getTime() - Date.now()) / 60000
+                    )
+                );
+
+                return rejectLogin(
+                    `Your account is temporarily locked. Please try again in ${remainingMinutes} minute(s).`,
+                    429
+                );
+            }
+
+            // If a previous lockout has expired,
+            // start counting failed attempts from zero.
+
+            const expiredLockout =
+                user.lockUntil &&
+                user.lockUntil <= now;
+
+            const failedAttempts = expiredLockout
+                ? 0
+                : user.failedLoginAttempts;
+
+            // ==================================================
+            // 5. VERIFY PASSWORD
+            // ==================================================
+
+            const isPasswordValid = await verifyPassword(
+                password,
+                user.password
+            );
+
+            // ==================================================
+            // 6. HANDLE INCORRECT PASSWORD
+            // ==================================================
+
+            if (!isPasswordValid) {
+
+                const nextAttempts = failedAttempts + 1;
+
+                const lockUntil =
+                    nextAttempts >= MAX_LOGIN_ATTEMPTS
+                        ? new Date(
+                            Date.now() + LOCKOUT_DURATION_MS
+                        )
+                        : null;
+
+                const result = await User.updateOne(
+                    accountFilter,
+                    {
+                        $set: {
+                            failedLoginAttempts: nextAttempts,
+                            lockUntil,
+                            lastFailedLogin: new Date()
+                        }
+                    }
+                );
+
+                if (result.matchedCount !== 1) {
+                    continue;
+                }
+
+                // Notify user immediately when the account
+                // becomes temporarily locked.
+
+                if (lockUntil) {
+                    return rejectLogin(
+                        `Your account has been temporarily locked for ${LOCKOUT_DURATION_MS / 60000} minutes due to multiple failed login attempts.`,
+                        429
+                    );
+                }
+
+                return rejectLogin();
+            }
+
+            // ==================================================
+            // 7. HANDLE SUCCESSFUL LOGIN
+            // ==================================================
+
+            const previousUser = await User.findOneAndUpdate(
+                accountFilter,
+                {
+                    $set: {
+                        failedLoginAttempts: 0,
+                        lockUntil: null,
+                        lastSuccessfulLogin: new Date()
+                    }
+                },
+                {
+                    returnDocument: "before"
+                }
+            );
+
+            if (!previousUser) {
+                continue;
+            }
+
+            // ==================================================
+            // 8. CREATE AUTHENTICATED SESSION
+            // ==================================================
+
+            req.session.user = {
+                user_name: user.user_name,
+                user_pfp: user.user_pfp,
+                user_desc: user.user_desc,
+                date_join: user.date_join,
+                email: user.email,
+                userID: user._id,
+                role: user.role,
+                sessionVersion: user.sessionVersion
+            };
+
+            // ==================================================
+            // 9. STORE PREVIOUS LOGIN ACTIVITY
+            // ==================================================
+
+            req.session.loginActivity = {
+                lastSuccessfulLogin:
+                    previousUser.lastSuccessfulLogin,
+
+                lastFailedLogin:
+                    previousUser.lastFailedLogin
+            };
+
+            return res.redirect("/profile");
         }
 
-        const isPasswordValid = await verifyPassword(
-            password,
-            user.password
-        );
+        // Fail securely if concurrent updates
+        // prevent authentication from completing.
 
-        if (!isPasswordValid) {
-            return res.render("loginpage", {
-                error: "Invalid credentials. Please try again."
-            });
-        }
-
-        req.session.user = {
-            user_name: user.user_name,
-            user_pfp: user.user_pfp,
-            user_desc: user.user_desc,
-            date_join: user.date_join,
-            email: user.email,
-            userID: user._id,
-            role: user.role,
-            sessionVersion: user.sessionVersion
-        };
-
-        return res.redirect("/profile");
+        return res.status(503).render("loginpage", {
+            error: "Unable to log in. Please try again."
+        });
 
     } catch (error) {
-        console.error("Login error:", error.name);
 
-        return res.status(500).send("Error logging in.");
+        console.error("Login failed:", error.name);
+
+        return res.status(500).render("loginpage", {
+            error: "Unable to log in. Please try again."
+        });
     }
 };
 
@@ -85,6 +270,7 @@ const login = async (req, res) => {
 // ==================================================
 
 const showRegister = (req, res) => {
+
     if (req.session.user) {
         return res.redirect("/profile");
     }
@@ -97,6 +283,7 @@ const showRegister = (req, res) => {
 // ==================================================
 
 const register = async (req, res) => {
+
     try {
 
         // Allow only expected registration fields.
@@ -215,8 +402,11 @@ const register = async (req, res) => {
 // ==================================================
 
 const logout = (req, res) => {
+
     req.session.destroy(() => {
+
         res.clearCookie("connect.sid");
+
         res.clearCookie("sessionId");
 
         return res.redirect("/");

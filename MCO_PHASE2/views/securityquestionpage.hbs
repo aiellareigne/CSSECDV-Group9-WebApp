@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Security Question | AnimoMeet</title>
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="/pictures/logo.png"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/css/design.css"
+    >
+
+</head>
+
+<body>
+
+    <main class="password-page">
+
+        <div class="password-card">
+
+            <img
+                class="password-logo"
+                src="/pictures/logo.png"
+                alt="AnimoMeet Logo"
+            >
+
+            <h1>Security Question</h1>
+
+            {{#if configured}}
+                <p>
+                    You have already configured a security
+                    question. You may update it below.
+                </p>
+            {{else}}
+                <p>
+                    Configure a security question to support
+                    account recovery.
+                </p>
+            {{/if}}
+
+            {{#if error}}
+                <div class="password-error" role="alert">
+                    {{error}}
+                </div>
+            {{/if}}
+
+            {{#if success}}
+                <div class="password-success" role="status">
+                    {{success}}
+                </div>
+            {{/if}}
+
+            <form action="/security-question" method="POST">
+
+                <input
+                    type="hidden"
+                    name="csrfToken"
+                    value="{{csrfToken}}"
+                >
+
+                <label for="currentPassword">
+                    Current Password
+                </label>
+
+                <input
+                    type="password"
+                    id="currentPassword"
+                    name="currentPassword"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <label for="securityQuestion">
+                    Security Question
+                </label>
+
+                <input
+                    type="text"
+                    id="securityQuestion"
+                    name="securityQuestion"
+                    minlength="10"
+                    maxlength="150"
+                    placeholder="Enter your own question"
+                    required
+                >
+
+                <label for="securityAnswer">
+                    Security Answer
+                </label>
+
+                <input
+                    type="password"
+                    id="securityAnswer"
+                    name="securityAnswer"
+                    autocomplete="off"
+                    required
+                >
+
+                <label for="confirmAnswer">
+                    Confirm Security Answer
+                </label>
+
+                <input
+                    type="password"
+                    id="confirmAnswer"
+                    name="confirmAnswer"
+                    autocomplete="off"
+                    required
+                >
+
+                <div class="password-requirements">
+
+                    <strong>Recovery answer requirements</strong>
+
+                    <ul>
+                        <li>Maximum of 72 UTF-8 bytes</li>
+                        <li>Answers are case-sensitive</li>
+                        <li>Avoid publicly known information</li>
+                        <li>Use a randomly generated answer</li>
+                        <li>Do not reuse your account password</li>
+                    </ul>
+
+                </div>
+
+                <button
+                    class="password-submit"
+                    type="submit"
+                >
+                    Save Security Question
+                </button>
+
+            </form>
+
+            <a class="password-back" href="/profile">
+                Back to Profile
+            </a>
+
+        </div>
+
+    </main>
+
+</body>
+</html>
