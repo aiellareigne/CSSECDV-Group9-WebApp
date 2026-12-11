@@ -7,6 +7,9 @@ const Community = require("../models/Community");
 
 const timeFormat = require("../utils/timeFormat");
 const buildCommentTree = require("../utils/commentTree");
+
+const {saveImage} = require("../services/imageService");
+
 // ==================================================
 // SHARED PROFILE DATA
 // ==================================================
@@ -82,7 +85,6 @@ const getProfileData = async (userId) => {
 // ==================================================
 // VIEW OWN PROFILE
 // ==================================================
-
 
 const formatLoginActivity = (date) => {
 
@@ -257,30 +259,71 @@ const updateProfile = async (req, res) => {
         }
 
         // Use the authenticated user's ID.
-        // Never trust a user ID supplied in the request body.
 
         const userId = req.session.user.userID;
 
-        const { user_name, user_desc } = req.body;
+        const { user_name, user_desc } = req.body || {};
 
-        // Image uploads remain temporarily disabled.
+        // Validate username.
 
-        if (req.files?.profilePicture) {
+        if (
+            typeof user_name !== "string" ||
+            !user_name.trim() ||
+            user_name.length > 50
+        ) {
             return res.status(400).send(
-                "Profile image uploads are temporarily disabled."
+                "Username must contain 1–50 characters."
+            );
+        }
+
+        // Validate profile description.
+
+        if (
+            typeof user_desc !== "string" ||
+            user_desc.length > 500
+        ) {
+            return res.status(400).send(
+                "Invalid profile description."
             );
         }
 
         // Only allow permitted profile fields.
 
-        const updateData = {
-            user_name,
-            user_desc
+        const updates = {
+            user_name: user_name.trim(),
+            user_desc: user_desc.trim()
         };
+
+        // Validate and save uploaded profile picture.
+
+        if (req.files) {
+
+            const file = req.files.user_pfp;
+
+            if (!file || Object.keys(req.files).length !== 1) {
+                return res.status(400).send(
+                    "Invalid profile picture upload."
+                );
+            }
+
+            const result = await saveImage(file);
+
+            if (!result.valid) {
+                return res.status(400).send(
+                    result.error
+                );
+            }
+
+            updates.user_pfp = result.path;
+        }
+
+        // Update the database.
 
         const updatedUser = await User.findByIdAndUpdate(
             userId,
-            updateData,
+            {
+                $set: updates
+            },
             {
                 returnDocument: "after",
                 runValidators: true
@@ -300,6 +343,9 @@ const updateProfile = async (req, res) => {
 
         req.session.user.user_desc =
             updatedUser.user_desc;
+
+        req.session.user.user_pfp =
+            updatedUser.user_pfp;
 
         return res.redirect("/profile");
 

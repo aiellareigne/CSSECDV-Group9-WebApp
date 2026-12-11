@@ -9,6 +9,7 @@ const timeFormat = require("../utils/timeFormat");
 const buildCommentTree = require("../utils/commentTree");
 
 const {canEditContent, canDeleteContent, canModerateCommunity} = require("../middleware/authorization");
+const {saveImage} = require("../services/imageService");
 
 // ==================================================
 // SHARED FEED DATA
@@ -215,11 +216,27 @@ const createPost = async (req, res) => {
 
         // Image uploads remain temporarily disabled.
 
-        if (req.files?.image) {
+        let attachment = null;
 
-            return invalid(
-                "Image uploads are temporarily disabled."
-            );
+        if (req.files) {
+
+            const file = req.files.attachment;
+
+            if (!file || Object.keys(req.files).length !== 1) {
+                return res.status(400).send(
+                    "Invalid image upload."
+                );
+            }
+
+            const result = await saveImage(file);
+
+            if (!result.valid) {
+                return res.status(400).send(
+                    result.error
+                );
+            }
+
+            attachment = result.path;
         }
 
         // Create the post using the authenticated user's ID.
@@ -229,7 +246,7 @@ const createPost = async (req, res) => {
             community_name: community,
             post_title: title.trim(),
             post_content: content.trim(),
-            attachment: null
+            attachment: attachment
         });
 
         return res.redirect(
