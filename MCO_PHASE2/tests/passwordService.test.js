@@ -1,3 +1,7 @@
+// ==================================================
+// This script tests password policy enforcement, hashing, and verification
+// ==================================================
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const bcrypt = require("bcrypt");

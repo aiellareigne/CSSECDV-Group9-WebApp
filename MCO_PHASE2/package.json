@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "seed": "node seed.js",
     "test": "node --test"
   },
   "keywords": [],
@@ -30,5 +31,8 @@
   },
   "allowScripts": {
     "bcrypt@6.0.0": true
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
   }
 }
