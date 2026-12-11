@@ -171,8 +171,7 @@ IMPORTANT:
 
 ### 5. Start MongoDB
 
-MongoDB must be installed and running before starting
-the application.
+MongoDB must be installed and running before starting the application.
 
 #### macOS
 
@@ -240,7 +239,7 @@ Expected terminal output:
 
 ```text
 Connected to MongoDB.
-AnimoMeet running at [http://127.0.0.1:3000](http://127.0.0.1:3000)
+AnimoMeet running at http://127.0.0.1:3000
 ```
 
 Open the following URL in your browser:
@@ -516,14 +515,6 @@ This application is configured for local academic demonstration rather than prod
 - Certain multi-document database operations are not transactional.
 
 Additional hardening would be required before deploying the application to a production environment.
-
-## Test Accounts and Database Seeding
-
-The planned test accounts include:
-
-- Admin
-- Moderator
-- Student
 
 ## Troubleshooting
 
