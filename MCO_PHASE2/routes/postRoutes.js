@@ -52,4 +52,25 @@ router.get(
     postController.redirectPost
 );
 
+// Display Edit Post page.
+router.get(
+    "/post/:id/edit",
+    isAuthenticated,
+    postController.showEditPost
+);
+
+// Update post.
+router.post(
+    "/post/:id/edit",
+    isAuthenticated,
+    postController.updatePost
+);
+
+// Delete post.
+router.post(
+    "/post/:id/delete",
+    isAuthenticated,
+    postController.deletePost
+);
+
 module.exports = router;

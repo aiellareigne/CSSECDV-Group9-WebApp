@@ -35,25 +35,28 @@
     </div>
 
     <!-- Comment Actions -->
-    <div class="postactions">
+    <div class="post-actions">
 
-        <button class="postbutton" type="button">
-            <span class="upvotes">{{this.upvotes}}</span>
-            | Up Vote
-        </button>
+        {{#if this.canEdit}}
 
-        <button class="postbutton" type="button">
-            <span class="downvotes">{{this.downvotes}}</span>
-            | Down Vote
-        </button>
+            <a href="/comment/{{this._id}}/edit" class="post-action-link"> Edit </a>
 
-        <button
-            class="postbutton"
-            type="button"
-            onclick="toggleComments(this)"
-        >
-            Reply
-        </button>
+        {{/if}}
+
+        {{#if this.canDelete}}
+
+            <form
+                action="/comment/{{this._id}}/delete"
+                method="POST"
+                class="post-action-form"
+                onsubmit="return confirm('Delete this comment?');"
+            >
+
+                <button type="submit" class="post-delete-link"> Delete</button>
+
+            </form>
+
+        {{/if}}
 
     </div>
 
