@@ -24,29 +24,34 @@
 ## Project Overview
 This project focuses on enhancing the security posture of a web application by implementing industry-standard defensive controls across both the frontend and backend. Built to mitigate common OWASP Top 10 vulnerabilities—specifically Broken Access Control, SQL Injection (SQLi), and Cross-Site Scripting (XSS)—the system pairs strict server-side authorization and ownership checks with real-time event monitoring to ensure full accountability and data integrity.
 
+AnimoMeet is a community-based discussion platform designed for De La Salle University students. Users can create accounts,
+participate in academic communities, publish posts, comment,reply to comments, and interact with other users.
+
+This project is developed by Group 9 for CSSECDV.
+
 ---
 
 ## Role-Based Access Control (RBAC) Matrix
-The application enforces strict privilege separation across three distinct user roles:
+The application enforces strict privilege separation across three distinct user roles via reusable backend middleware (`requireRole`, `canEditContent`, `canDeleteContent`, `canModerateCommunity`) and controller-level permission checks:
 
 | Role | Registration / Provisioning | Account Management | Domain CRUD Operations | Audit Logs |
 | :--- | :--- | :--- | :--- | :--- |
-| **Administrator** | Pre-provisioned / Admin-created | Manages **Administrator** and **Role A** accounts; assigns user roles | System oversight | **Exclusive read-only access** to view and filter system-wide logs |
-| **Role A** | Created by Administrator | Manages **Role B** accounts within an assigned operational scope | Performs domain-specific CRUD within assigned scope | No access |
-| **Role B** | Self-registers via public portal | Manages own profile | Performs CRUD strictly restricted to **own records/transactions** | No access |
+| **Administrator** (`Admin`) | Pre-provisioned / Seeded | Manages user accounts, assigns roles (`Admin`, `Moderator`, `Student`), assigns moderated communities, and bans/unbans users | Full moderation (delete posts/comments) across all communities; cannot edit another user's post/comment text | **Exclusive read-only access** to view and filter system-wide logs (`/admin/logs`) |
+| **Moderator** (`Moderator`) | Assigned by Administrator | Manages own profile and password | Student privileges plus content deletion and Student banning strictly within **assigned communities** (`/mod`) | No access |
+| **Student** (`Student`) | Self-registers via public portal | Manages own profile, password, and security recovery question | Creates posts/comments; edits or deletes **strictly own content** | No access |
 
 ---
 
 ## The Tech Stack
-* **[WIP Add Frontend Framework]**
-* **[WIP Add Backend Framework]**
-* **[WIP Add Database]**
-* **[WIP Add Security/Auth Libraries]**
-
----
-
-## Website Deployment Link
-🔗 **Live Application:** [WIP]
+- Node.js
+- Express.js
+- Handlebars (express-handlebars)
+- MongoDB
+- Mongoose
+- HTML, CSS, and JavaScript
+- bcrypt
+- express-session
+- dotenv
 
 ---
 
@@ -61,33 +66,11 @@ The application enforces strict privilege separation across three distinct user 
 ---
 
 ## Development Documentation
-* **[Architecture & Threat Model Diagram]:** *[Link or embed diagram showing request flow, RBAC checks, and audit logger]*
-* **[Local Setup Instructions]:**
-
-
-# AnimoMeet
-
-AnimoMeet is a community-based discussion platform designed for
-De La Salle University students. Users can create accounts,
-participate in academic communities, publish posts, comment,
-reply to comments, and interact with other users.
-
-This project is developed by Group 9 for CSSECDV.
-
-## Technology Stack
-
-- Node.js
-- Express.js
-- Handlebars (express-handlebars)
-- MongoDB
-- Mongoose
-- HTML, CSS, and JavaScript
-- bcrypt
-- express-session
-- dotenv
 
 The application follows an MVC-inspired architecture.
 The active application is located in MCO_PHASE2.
+
+---
 
 ## Prerequisites
 
