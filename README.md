@@ -11,18 +11,24 @@
 - [Project Overview](#project-overview)
 - [Role-Based Access Control (RBAC) Matrix](#role-based-access-control-rbac-matrix)
 - [The Tech Stack](#the-tech-stack)
-- [Website Deployment Link](#website-deployment-link)
 - [Security Concepts Implemented](#security-concepts-implemented)
-- [Project Timeline](#project-timeline)
-- [Task Tracker](#task-tracker)
 - [Development Documentation](#development-documentation)
-- [Lessons Learned](#lessons-learned)
-- [References](#references)
+- [Prerequisites](#prerequisites)
+- [Installation and Setup](#installation-and-setup)
+- [Database Configuration](#database-configuration)
+- [Application Features](#application-features)
+- [Project Structure](#project-structure)
+- [Available Commands](#available-commands)
+- [Security Implementation](#security-implementation)
+- [Troubleshooting](#troubleshooting)
+- [Git and Collaboration Guidelines](#git-and-collaboration-guidelines)
+- [Development Status](#development-status)
+- [Authors](#authors)
 
 ---
 
 ## Project Overview
-This project focuses on enhancing the security posture of a web application by implementing industry-standard defensive controls across both the frontend and backend. Built to mitigate common OWASP Top 10 vulnerabilities—specifically Broken Access Control, SQL Injection (SQLi), and Cross-Site Scripting (XSS)—the system pairs strict server-side authorization and ownership checks with real-time event monitoring to ensure full accountability and data integrity.
+This project focuses on enhancing the security posture of a web application by implementing industry-standard defensive controls across both the frontend and backend. Built to mitigate common OWASP Top 10 vulnerabilities—specifically Broken Access Control, NoSQL Injection, and Cross-Site Scripting (XSS)—the system pairs strict server-side authorization and ownership checks with real-time event monitoring to ensure full accountability and data integrity.
 
 AnimoMeet is a community-based discussion platform designed for De La Salle University students. Users can create accounts,
 participate in academic communities, publish posts, comment,reply to comments, and interact with other users.
@@ -56,12 +62,12 @@ The application enforces strict privilege separation across three distinct user 
 ---
 
 ## Security Concepts Implemented
-* **Secure Authentication & Session Management:** Strong password hashing (Argon2/bcrypt), secure session cookies (`HttpOnly`, `Secure`, `SameSite`), and brute-force rate limiting.
-* **Role-Based Access Control (RBAC) & Ownership Checks:** Server-side middleware verifying both role permissions and resource ownership on every API endpoint to prevent Insecure Direct Object References (IDOR).
-* **Strict Input Validation & Parameterization:** Schema-based input validation on client and server, paired with parameterized queries/prepared statements to neutralize SQL Injection.
-* **Cross-Site Scripting (XSS) Prevention:** Context-aware output encoding, input sanitization, and Content Security Policy (CSP) headers.
-* **Safe Error Handling:** Generic user-facing error messages that prevent stack trace or database schema leakage, while logging detailed diagnostics internally.
-* **Comprehensive Audit Logging:** Immutable, timestamped logging of authentication events, privilege changes, CRUD actions, and unauthorized access attempts.
+- **Secure Authentication & Session Management:** Strong password hashing (`bcrypt`, cost factor 12), secure session cookies (`HttpOnly`, `SameSite=Lax`, rolling 30-minute timeout), and multi-tier brute-force rate limiting.
+- **Role-Based Access Control (RBAC) & Ownership Checks:** Server-side middleware (`requireRole`, `canEditContent`, `canDeleteContent`, `canModerateCommunity`) verifying role permissions and resource ownership to prevent Insecure Direct Object References (IDOR).
+- **Strict Input Validation & NoSQL Injection Prevention:** Schema-based input validation, explicit field allowlisting, and recursive filtering of `$` operators, `.` paths, and prototype pollution keys (`__proto__`, `constructor`).
+- **Cross-Site Scripting (XSS) & CSRF Prevention:** Handlebars auto-escaping (`{{...}}`), Content Security Policy (CSP) headers via Helmet, `sharp` WebP image re-encoding, and constant-time CSRF token validation (`crypto.timingSafeEqual`).
+- **Safe Error Handling:** Generic user-facing error pages that prevent stack trace or database schema leakage while logging diagnostics internally.
+- **Comprehensive Audit Logging:** Immutable, append-only logging of authentication events, privilege changes, moderation actions, and unauthorized access attempts.
 
 ---
 
@@ -234,7 +240,7 @@ Expected terminal output:
 
 ```text
 Connected to MongoDB.
-Listening to port 3000
+AnimoMeet running at [http://127.0.0.1:3000](http://127.0.0.1:3000)
 ```
 
 Open the following URL in your browser:
@@ -269,11 +275,12 @@ database.
 ### Database Collections
 
 | Collection | Purpose |
-|---|---|
-| users | User account and profile information |
-| posts | Community discussion posts |
-| comments | Comments and nested replies |
-| communities | Academic communities |
+| :--- | :--- |
+| `users` | User accounts, roles, password history, and security questions |
+| `posts` | Community discussion posts and sanitized image attachment paths |
+| `comments` | Comments and nested replies |
+| `communities` | Academic communities |
+| `auditlogs` | Immutable, append-only security and moderation audit trail |
 
 ### MongoDB Compass
 
@@ -353,26 +360,37 @@ logs, or shared documents.
 CSSECDV-Group9-WebApp/
 ├── MCO_PHASE1/
 ├── MCO_PHASE2/
+│   ├── config/
 │   ├── controllers/
+│   ├── docs/
+│   ├── middleware/
 │   ├── models/
-│   │   ├── User.js
-│   │   ├── Post.js
+│   │   ├── AuditLog.js
 │   │   ├── Comment.js
-│   │   └── Community.js
+│   │   ├── Community.js
+│   │   ├── Post.js
+│   │   └── User.js
 │   ├── public/
 │   │   ├── css/
 │   │   ├── js/
-│   │   └── pictures/
+│   │   ├── pictures/
+│   │   └── uploads/
+│   ├── routes/
+│   ├── services/
+│   ├── tests/
+│   ├── utils/
 │   ├── views/
+│   │   ├── layouts/
 │   │   ├── main/
 │   │   └── partials/
-│   ├── test_scripts/
 │   ├── .env
 │   ├── .env.example
 │   ├── .gitignore
 │   ├── app.js
 │   ├── package.json
-│   └── package-lock.json
+│   ├── package-lock.json
+│   ├── seed.js
+│   └── server.js
 └── README.md
 ```
 
@@ -396,8 +414,6 @@ refactoring.
 | npm outdated | Check for outdated dependencies |
 | npm test | Run configured automated tests |
 | node --check app.js | Check JavaScript syntax |
-
-Automated backend test coverage is currently under development.
 
 ## Security Implementation
 
@@ -503,22 +519,11 @@ Additional hardening would be required before deploying the application to a pro
 
 ## Test Accounts and Database Seeding
 
-A seed.js script will be implemented to populate the database
-with sample data and test accounts.
-
 The planned test accounts include:
 
 - Admin
 - Moderator
 - Student
-
-Sample communities, posts, and comments will also be provided
-for testing purposes.
-
-Database seeding is currently under development.
-
-Until the seed script is implemented, group members can
-register their own accounts through the application.
 
 ## Troubleshooting
 
@@ -713,13 +718,9 @@ making dependency changes.
 
 ## Development Status
 
-The application is undergoing backend restructuring
-and security hardening as part of the CSSECDV project.
+The application has completed MVC refactoring and defense-in-depth security hardening as part of the CSSECDV project.
 
-The team is retaining the Express.js, Mongoose, and
-Handlebars technology stack while improving the MVC
-architecture, authentication, authorization, input
-validation, and overall application security.
+The team is retaining the Express.js, Mongoose, and Handlebars technology stack while improving the MVC architecture, authentication, authorization, input validation, and overall application security.
 
 ## Authors
 
