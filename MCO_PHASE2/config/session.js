@@ -1,17 +1,23 @@
 const session = require("express-session");
 
-// ==================================================
-// SESSION CONFIGURATION
-// ==================================================
-
 const configureSession = () => {
 
     return session({
         secret: process.env.SESSION_SECRET,
-        resave: false,
-        saveUninitialized: false
-    });
 
+        resave: false,
+
+        saveUninitialized: false,
+
+        rolling: true,
+
+        cookie: {
+            httpOnly: true,
+            secure: false,
+            sameSite: "lax",
+            maxAge: 30 * 60 * 1000
+        }
+    });
 };
 
 module.exports = configureSession;

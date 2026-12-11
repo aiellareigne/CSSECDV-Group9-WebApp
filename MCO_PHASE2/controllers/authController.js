@@ -10,8 +10,19 @@ const MAX_LOGIN_ATTEMPTS = 5;
 
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 
-const INVALID_CREDENTIALS =
-    "Invalid credentials. Please try again.";
+const INVALID_CREDENTIALS = "Invalid credentials. Please try again.";
+
+const regenerateSession = (req) => {
+    return new Promise((resolve, reject) => {
+        req.session.regenerate((error) => {
+            if (error) {
+                return reject(error);
+            }
+
+            resolve();
+        });
+    });
+};
 
 // ==================================================
 // SHOW LOGIN PAGE
@@ -48,10 +59,7 @@ const login = async (req, res) => {
 
         const { email, password } = req.body || {};
 
-        // ==================================================
-        // 1. VALIDATE INPUT
-        // ==================================================
-
+        // Validate input
         if (
             typeof email !== "string" ||
             typeof password !== "string" ||
@@ -69,10 +77,6 @@ const login = async (req, res) => {
         // the account at the same time.
 
         for (let retry = 0; retry < 5; retry++) {
-
-            // ==================================================
-            // 2. RETRIEVE USER
-            // ==================================================
 
             const user = await User.findOne({ email })
                 .select("+password");
@@ -95,18 +99,12 @@ const login = async (req, res) => {
                 isBanned: false
             };
 
-            // ==================================================
-            // 3. CHECK IF ACCOUNT IS BANNED
-            // ==================================================
-
+            // Check if account is banned
             if (user.isBanned) {
                 return rejectLogin();
             }
 
-            // ==================================================
-            // 4. CHECK TEMPORARY ACCOUNT LOCKOUT
-            // ==================================================
-
+            // Check for temporary lockout
             if (user.lockUntil && user.lockUntil > now) {
 
                 await User.updateOne(
@@ -144,19 +142,13 @@ const login = async (req, res) => {
                 ? 0
                 : user.failedLoginAttempts;
 
-            // ==================================================
-            // 5. VERIFY PASSWORD
-            // ==================================================
-
+            // Verify password
             const isPasswordValid = await verifyPassword(
                 password,
                 user.password
             );
 
-            // ==================================================
-            // 6. HANDLE INCORRECT PASSWORD
-            // ==================================================
-
+            // Incorrect password
             if (!isPasswordValid) {
 
                 const nextAttempts = failedAttempts + 1;
@@ -196,10 +188,7 @@ const login = async (req, res) => {
                 return rejectLogin();
             }
 
-            // ==================================================
-            // 7. HANDLE SUCCESSFUL LOGIN
-            // ==================================================
-
+            // Handle successful login
             const previousUser = await User.findOneAndUpdate(
                 accountFilter,
                 {
@@ -218,9 +207,9 @@ const login = async (req, res) => {
                 continue;
             }
 
-            // ==================================================
-            // 8. CREATE AUTHENTICATED SESSION
-            // ==================================================
+
+            // Create authenticated session
+            await regenerateSession(req);
 
             req.session.user = {
                 user_name: user.user_name,
@@ -233,10 +222,7 @@ const login = async (req, res) => {
                 sessionVersion: user.sessionVersion
             };
 
-            // ==================================================
-            // 9. STORE PREVIOUS LOGIN ACTIVITY
-            // ==================================================
-
+            // Store previous login activity
             req.session.loginActivity = {
                 lastSuccessfulLogin:
                     previousUser.lastSuccessfulLogin,
@@ -365,6 +351,7 @@ const register = async (req, res) => {
         await newUser.save();
 
         // Create the authenticated session.
+        await regenerateSession(req);
 
         req.session.user = {
             user_name: newUser.user_name,
@@ -403,13 +390,19 @@ const register = async (req, res) => {
 
 const logout = (req, res) => {
 
-    req.session.destroy(() => {
+    req.session.destroy((error) => {
 
-        res.clearCookie("connect.sid");
+        if (error) {
+            return res.status(500).send(
+                "Unable to log out."
+            );
+        }
 
-        res.clearCookie("sessionId");
+        res.clearCookie("connect.sid", {
+            path: "/"
+        });
 
-        return res.redirect("/");
+        return res.redirect("/login");
     });
 };
 

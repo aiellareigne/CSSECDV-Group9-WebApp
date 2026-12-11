@@ -31,7 +31,9 @@
                 <div class="profoptions">
                     <a href="/profile/{{this.user_id.id}}">Profile</a>
                     {{#if user}}
-                        <a href="/logout">Log-out</a>
+                        <form action="/logout" method="POST">
+                            <button type="submit">Log Out</button>
+                        </form>
                     {{else}}
                         <a href="/login">Log-in</a>
                     {{/if}}
