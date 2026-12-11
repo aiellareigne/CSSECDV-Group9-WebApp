@@ -32,6 +32,7 @@
 
 			<!-- Updated form with Handlebars syntax -->
 			<form action="/register" method="POST">
+				<input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
 				<input type="checkbox" id="agreement" name="agreement" value="true">
 				<label for="agreement">I agree to the User Agreement and Privacy Policy</label><br><br>
 

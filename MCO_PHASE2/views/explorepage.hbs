@@ -32,6 +32,7 @@
                     <a href="/profile">Profile</a>
                     {{#if user}}
                         <form action="/logout" method="POST">
+                            <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
 						    <button type="submit">Log Out</button>
 					    </form>
                     {{else}}

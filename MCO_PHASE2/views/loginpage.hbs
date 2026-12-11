@@ -50,7 +50,7 @@
 
                 <!-- Login Form -->
                 <form action="/login" method="POST">
-
+                    <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                     <input
                         class="tbox"
                         type="email"

@@ -32,6 +32,7 @@
                     <a href="/profile">Profile</a>
                     {{#if user}}
                         <form action="/logout" method="POST">
+                            <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
 						    <button type="submit">Log Out</button>
 					    </form> 
                     {{else}}
@@ -84,13 +85,14 @@
                 <div class="editinfo">
                     <img class="userpic" src="{{user.user_pfp}}" alt="Profile Picture">
                     <form id="editProfileForm" enctype="multipart/form-data" method="POST" action="/profile/update">
+                        <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                         <div class="editusernameid">
                             <input class="username" type="text" name="user_name" value="{{user.user_name}}" required>
                             <input class="userid" type="text" name="userID" value="a/{{user._id}}" readonly>
                         </div>
                         <div class="editpic">
                             <label class="cplabel" for="changepic">Change Picture:</label>
-                            <input class="changepic" type="file" id="changepic" name="profilePicture" accept="image/*">
+                            <input class="changepic" type="file" id="changepic" name="user_pfp" accept="image/jpeg,image/png">
                         </div>
                         <div class="userdetails">
                             <div class="datejoin">Date Joined: <span class="userdatejoin">{{user.date_joined}}</span></div>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Manage User | AnimoMeet</title>
+
+    <link rel="icon" href="/pictures/logo.png">
+    <link rel="stylesheet" href="/css/design.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@100..900&display=swap">
+</head>
+
+<body>
+
+    <main class="password-page">
+
+        <div class="password-card">
+
+            <h1>Manage User</h1>
+
+            <p>{{targetUser.user_name}}</p>
+
+            <p>{{targetUser.email}}</p>
+
+            <form
+                action="/admin/users/{{targetUser._id}}/edit"
+                method="POST"
+            >
+
+                <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
+                <label for="role">Account Role</label>
+
+                <select
+                    id="role"
+                    name="role"
+                    class="admin-select"
+                    required
+                >
+
+                    {{#each roles}}
+
+                        <option
+                            value="{{value}}"
+                            {{#if selected}}selected{{/if}}
+                        >
+                            {{value}}
+                        </option>
+
+                    {{/each}}
+
+                </select>
+
+                <label>Managed Communities</label>
+
+                <p class="admin-hint">
+                    Community assignments apply to Moderators.
+                </p>
+
+                <div class="community-options">
+
+                    {{#each communities}}
+
+                        <label class="community-option">
+
+                            <input
+                                type="checkbox"
+                                name="managedCommunities"
+                                value="{{_id}}"
+                                {{#if assigned}}checked{{/if}}
+                            >
+
+                            {{community_name}}
+
+                        </label>
+
+                    {{/each}}
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="password-submit"
+                >
+                    Save Changes
+                </button>
+
+            </form>
+
+            <hr>
+
+            <h2>Account Status</h2>
+
+            {{#if targetUser.isBanned}}
+
+                <p class="status-banned">
+                    This account is currently banned.
+                </p>
+
+                <form
+                    action="/admin/users/{{targetUser._id}}/ban"
+                    method="POST"
+                >
+                    <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
+                    <input
+                        type="hidden"
+                        name="isBanned"
+                        value="false"
+                    >
+
+                    <button
+                        type="submit"
+                        class="password-submit"
+                    >
+                        Unban User
+                    </button>
+
+                </form>
+
+            {{else}}
+
+                <p class="status-active">
+                    This account is active.
+                </p>
+
+                <form
+                    action="/admin/users/{{targetUser._id}}/ban"
+                    method="POST"
+                >
+                    <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
+                    <input
+                        type="hidden"
+                        name="isBanned"
+                        value="true"
+                    >
+
+                    <button
+                        type="submit"
+                        class="admin-danger-button"
+                    >
+                        Ban User
+                    </button>
+
+                </form>
+
+            {{/if}}
+
+            <a
+                class="password-back"
+                href="/admin/users"
+            >
+                Back to Dashboard
+            </a>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

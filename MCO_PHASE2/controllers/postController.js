@@ -8,6 +8,9 @@ const Community = require("../models/Community");
 const timeFormat = require("../utils/timeFormat");
 const buildCommentTree = require("../utils/commentTree");
 
+const {canEditContent, canDeleteContent, canModerateCommunity} = require("../middleware/authorization");
+const {saveImage} = require("../services/imageService");
+
 // ==================================================
 // SHARED FEED DATA
 // ==================================================
@@ -213,11 +216,27 @@ const createPost = async (req, res) => {
 
         // Image uploads remain temporarily disabled.
 
-        if (req.files?.image) {
+        let attachment = null;
 
-            return invalid(
-                "Image uploads are temporarily disabled."
-            );
+        if (req.files) {
+
+            const file = req.files.attachment;
+
+            if (!file || Object.keys(req.files).length !== 1) {
+                return res.status(400).send(
+                    "Invalid image upload."
+                );
+            }
+
+            const result = await saveImage(file);
+
+            if (!result.valid) {
+                return res.status(400).send(
+                    result.error
+                );
+            }
+
+            attachment = result.path;
         }
 
         // Create the post using the authenticated user's ID.
@@ -227,7 +246,7 @@ const createPost = async (req, res) => {
             community_name: community,
             post_title: title.trim(),
             post_content: content.trim(),
-            attachment: null
+            attachment: attachment
         });
 
         return res.redirect(
@@ -268,13 +287,11 @@ const showPost = async (req, res) => {
 
         const user = req.session.user;
 
-        const communities = await Community.find()
-            .lean();
+        const communities = await Community.find().lean();
 
         // Retrieve the requested post.
 
-        const post = await Post.findById(id)
-            .lean();
+        const post = await Post.findById(id).lean();
 
         if (!post) {
 
@@ -283,13 +300,13 @@ const showPost = async (req, res) => {
             );
         }
 
+        const canEditPost = canEditContent(req.authUser, post.user_id);
+
+        const canDeletePost = await canDeleteContent(req.authUser,post.user_id,post.community_name);
+
         // Retrieve only public author information.
 
-        const post_user = await User.findById(
-            post.user_id
-        )
-            .select("user_name user_pfp")
-            .lean();
+        const post_user = await User.findById(post.user_id).select("user_name user_pfp").lean();
 
         if (!post_user) {
 
@@ -318,12 +335,46 @@ const showPost = async (req, res) => {
         post.community_name =
             post.community_name?.replace(/^a\//, "");
 
+        // Check moderation privileges for this community.
+
+        const canModerateComments = await canModerateCommunity(
+            req.authUser,
+            post.community_name
+        );
+
+        // Assign permissions to comments and nested replies.
+
+        const assignCommentPermissions = (commentList) => {
+
+            for (const comment of commentList) {
+
+                const ownerId =
+                    comment.user_id?._id || comment.user_id;
+
+                comment.canEdit = canEditContent(
+                    req.authUser,
+                    ownerId
+                );
+
+                comment.canDelete =
+                    comment.canEdit || canModerateComments;
+
+                if (Array.isArray(comment.comments)) {
+
+                    assignCommentPermissions(comment.comments);
+                }
+            }
+        };
+
+        assignCommentPermissions(rootComments);
         return res.render("viewpostpage", {
             user,
             post,
             post_user,
             comments: rootComments,
-            communities
+            communities,
+            canEditPost,
+            canDeletePost
         });
 
     } catch (error) {
@@ -358,8 +409,224 @@ const redirectPost = (req, res) => {
 };
 
 // ==================================================
-// EXPORT CONTROLLER FUNCTIONS
+// SHOW EDIT POST PAGE
 // ==================================================
+
+const showEditPost = async (req, res) => {
+
+    try {
+
+        const { id } = req.params;
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).send(
+                "Invalid post ID."
+            );
+        }
+
+        const post = await Post.findById(id).lean();
+
+        if (!post) {
+            return res.status(404).send(
+                "Post not found."
+            );
+        }
+
+        if (!canEditContent(req.authUser, post.user_id)) {
+            return res.status(403).send(
+                "You cannot edit another user's post."
+            );
+        }
+
+        return res.render("editpostpage", {
+            user: req.session.user,
+            post
+        });
+
+    } catch (error) {
+
+        console.error(
+            "Post retrieval failed:",
+            error.name
+        );
+
+        return res.status(500).send(
+            "Unable to retrieve post."
+        );
+    }
+};
+
+// ==================================================
+// UPDATE POST
+// ==================================================
+
+const updatePost = async (req, res) => {
+
+    try {
+
+        const { id } = req.params;
+
+        const {
+            post_title,
+            post_content
+        } = req.body || {};
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).send(
+                "Invalid post ID."
+            );
+        }
+
+        const post = await Post.findById(id);
+
+        if (!post) {
+            return res.status(404).send(
+                "Post not found."
+            );
+        }
+
+        // Verify ownership.
+
+        if (!canEditContent(req.authUser, post.user_id)) {
+            return res.status(403).send(
+                "You cannot edit another user's post."
+            );
+        }
+
+        // Validate title.
+
+        if (
+            typeof post_title !== "string" ||
+            !post_title.trim() ||
+            post_title.length > 150
+        ) {
+            return res.status(400).send(
+                "Post title must contain 1–150 characters."
+            );
+        }
+
+        // Validate content.
+
+        if (
+            typeof post_content !== "string" ||
+            !post_content.trim() ||
+            post_content.length > 10000
+        ) {
+            return res.status(400).send(
+                "Post content must contain 1–10000 characters."
+            );
+        }
+
+        // Update only permitted fields.
+
+        const result = await Post.updateOne(
+            {
+                _id: id,
+                user_id: req.authUser._id
+            },
+            {
+                $set: {
+                    post_title: post_title.trim(),
+                    post_content: post_content.trim(),
+                    edited: true
+                }
+            },
+            {
+                runValidators: true
+            }
+        );
+
+        if (result.matchedCount !== 1) {
+            return res.status(409).send(
+                "Post is no longer available for editing."
+            );
+        }
+
+        return res.redirect(`/view-post/${id}`);
+
+    } catch (error) {
+
+        console.error(
+            "Post update failed:",
+            error.name
+        );
+
+        return res.status(500).send(
+            "Unable to update post."
+        );
+    }
+};
+
+// ==================================================
+// DELETE POST
+// ==================================================
+
+const deletePost = async (req, res) => {
+
+    try {
+
+        const { id } = req.params;
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).send(
+                "Invalid post ID."
+            );
+        }
+
+        const post = await Post.findById(id).lean();
+
+        if (!post) {
+            return res.status(404).send(
+                "Post not found."
+            );
+        }
+
+        const allowed = await canDeleteContent(
+            req.authUser,
+            post.user_id,
+            post.community_name
+        );
+
+        if (!allowed) {
+            return res.status(403).send(
+                "You do not have permission to delete this post."
+            );
+        }
+
+        // Delete the post using its checked attributes.
+
+        const result = await Post.deleteOne({
+            _id: id,
+            user_id: post.user_id,
+            community_name: post.community_name
+        });
+
+        if (result.deletedCount !== 1) {
+            return res.status(409).send(
+                "Post is no longer available."
+            );
+        }
+
+        // Delete comments associated with the post.
+
+        await Comment.deleteMany({
+            parent_post_id: id
+        });
+
+        return res.redirect("/");
+
+    } catch (error) {
+
+        console.error(
+            "Post deletion failed:",
+            error.name
+        );
+
+        return res.status(500).send(
+            "Unable to delete post."
+        );
+    }
+};
 
 module.exports = {
     showHome,
@@ -367,5 +634,8 @@ module.exports = {
     showCreatePost,
     createPost,
     showPost,
-    redirectPost
+    redirectPost,
+    showEditPost,
+    updatePost,
+    deletePost
 };

@@ -10,6 +10,7 @@ node_modules/
 uploads/
 coverage/
 *.log
+public/uploads/
 
 # macOS files
 .DS_Store

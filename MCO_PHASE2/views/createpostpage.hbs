@@ -30,6 +30,7 @@
 				<div class="profoptions">
 					<a href="/profile">Profile</a>
 					<form action="/logout" method="POST">
+						<input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
 						<button type="submit">Log Out</button>
 					</form>
 				</div>
@@ -88,6 +89,7 @@
 		<div class="createpost">
             <h1>Create a Post</h1>
             <form action="/submit-post" method="POST" enctype="multipart/form-data">
+				<input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                 <label for="community">Community:</label>
                 <select class="postcomm" id="community" name="community">
 					{{#each communities}}
@@ -103,7 +105,7 @@
 				
 				<div class = "uploadpic">
 					<label for="imageupload">Upload Picture:</label>
-					<input class="imageupload" type="file" id="image" name="image" />
+					<input class="imageupload" type="file" id="image" name="attachment" accept="image/jpeg,image/png" />
 				</div>
 				<button class="postbutton" type="submit">Post</button>
             </form>

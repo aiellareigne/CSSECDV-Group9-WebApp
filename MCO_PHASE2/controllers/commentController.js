@@ -3,6 +3,8 @@ const mongoose = require("mongoose");
 const Post = require("../models/Post");
 const Comment = require("../models/Comment");
 
+const {canEditContent, canDeleteContent} = require("../middleware/authorization");
+
 // ==================================================
 // SUBMIT COMMENT AND NESTED REPLIES
 // ==================================================
@@ -121,9 +123,201 @@ const createComment = async (req, res) => {
 };
 
 // ==================================================
-// EXPORT CONTROLLER FUNCTIONS
+// SHOW EDIT COMMENT PAGE
 // ==================================================
 
+const showEditComment = async (req, res) => {
+
+    try {
+
+        const { id } = req.params;
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).send("Invalid comment ID.");
+        }
+
+        const comment = await Comment.findById(id).lean();
+
+        if (!comment) {
+            return res.status(404).send("Comment not found.");
+        }
+
+        if (!canEditContent(req.authUser, comment.user_id)) {
+            return res.status(403).send(
+                "You cannot edit another user's comment."
+            );
+        }
+
+        return res.render("editcommentpage", {
+            user: req.session.user,
+            comment
+        });
+
+    } catch (error) {
+
+        console.error("Comment retrieval failed:", error.name);
+
+        return res.status(500).send(
+            "Unable to retrieve comment."
+        );
+    }
+};
+
+// ==================================================
+// UPDATE COMMENT
+// ==================================================
+
+const updateComment = async (req, res) => {
+
+    try {
+
+        const { id } = req.params;
+        const { comment_content } = req.body || {};
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).send("Invalid comment ID.");
+        }
+
+        const comment = await Comment.findById(id);
+
+        if (!comment) {
+            return res.status(404).send("Comment not found.");
+        }
+
+        if (!canEditContent(req.authUser, comment.user_id)) {
+            return res.status(403).send(
+                "You cannot edit another user's comment."
+            );
+        }
+
+        if (
+            typeof comment_content !== "string" ||
+            !comment_content.trim() ||
+            comment_content.length > 2000
+        ) {
+            return res.status(400).send(
+                "Comment must contain 1–2000 characters."
+            );
+        }
+
+        const result = await Comment.updateOne(
+            {
+                _id: id,
+                user_id: req.authUser._id
+            },
+            {
+                $set: {
+                    comment_content: comment_content.trim()
+                }
+            },
+            {
+                runValidators: true
+            }
+        );
+
+        if (result.matchedCount !== 1) {
+            return res.status(409).send(
+                "Comment is no longer available."
+            );
+        }
+
+        return res.redirect(
+            `/view-post/${comment.parent_post_id}`
+        );
+
+    } catch (error) {
+
+        console.error("Comment update failed:", error.name);
+
+        return res.status(500).send(
+            "Unable to update comment."
+        );
+    }
+};
+
+// ==================================================
+// DELETE COMMENT
+// ==================================================
+
+const deleteComment = async (req, res) => {
+
+    try {
+
+        const { id } = req.params;
+
+        if (!mongoose.isObjectIdOrHexString(id)) {
+            return res.status(400).send("Invalid comment ID.");
+        }
+
+        const comment = await Comment.findById(id).lean();
+
+        if (!comment) {
+            return res.status(404).send("Comment not found.");
+        }
+
+        const post = await Post.findById(
+            comment.parent_post_id
+        ).lean();
+
+        if (!post) {
+            return res.status(404).send("Parent post not found.");
+        }
+
+        const allowed = await canDeleteContent(
+            req.authUser,
+            comment.user_id,
+            post.community_name
+        );
+
+        if (!allowed) {
+            return res.status(403).send(
+                "You do not have permission to delete this comment."
+            );
+        }
+
+        // Preserve replies by moving them to the
+        // deleted comment's parent.
+
+        await Comment.updateMany(
+            {
+                parent_comment_id: comment._id,
+                parent_post_id: post._id
+            },
+            {
+                $set: {
+                    parent_comment_id:
+                        comment.parent_comment_id || null
+                }
+            }
+        );
+
+        const result = await Comment.deleteOne({
+            _id: comment._id,
+            user_id: comment.user_id,
+            parent_post_id: post._id
+        });
+
+        if (result.deletedCount !== 1) {
+            return res.status(409).send(
+                "Comment is no longer available."
+            );
+        }
+
+        return res.redirect(`/view-post/${post._id}`);
+
+    } catch (error) {
+
+        console.error("Comment deletion failed:", error.name);
+
+        return res.status(500).send(
+            "Unable to delete comment."
+        );
+    }
+};
+
 module.exports = {
-    createComment
+    createComment,
+    showEditComment,
+    updateComment,
+    deleteComment
 };
