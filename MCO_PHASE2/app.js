@@ -44,7 +44,7 @@ const commentRoutes = require("./routes/commentRoutes");
 const communityRoutes = require("./routes/communityRoutes");
 const passwordRoutes = require("./routes/passwordRoutes");
 const recoveryRoutes = require("./routes/recoveryRoutes");
-const testRoutes = require("./routes/testRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 // ==================================================
 // INITIALIZE EXPRESS
@@ -142,7 +142,7 @@ app.use("/", commentRoutes);
 app.use("/", communityRoutes);
 app.use("/", passwordRoutes);
 app.use("/", recoveryRoutes);
-app.use("/", testRoutes);
+app.use("/", adminRoutes);
 
 // ==================================================
 // EXPORT APPLICATION

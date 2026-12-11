@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard | AnimoMeet</title>
+
+    <link rel="icon" href="/pictures/logo.png">
+    <link rel="stylesheet" href="/css/design.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@100..900&display=swap">
+</head>
+
+<body>
+
+    <header>
+        <div class="logoname">
+            <img
+                class="logo"
+                src="/pictures/logo.png"
+                alt="AnimoMeet Logo"
+            >
+            <h1 class="sitetext">AnimoMeet</h1>
+        </div>
+    </header>
+
+    <main class="admin-page">
+
+        <div class="admin-container">
+
+            <h1>Admin Dashboard</h1>
+
+            <p>Welcome, {{user.user_name}}.</p>
+
+            <div class="admin-stats">
+
+                <div class="admin-stat">
+                    <h2>{{studentCount}}</h2>
+                    <p>Students</p>
+                </div>
+
+                <div class="admin-stat">
+                    <h2>{{moderatorCount}}</h2>
+                    <p>Moderators</p>
+                </div>
+
+                <div class="admin-stat">
+                    <h2>{{adminCount}}</h2>
+                    <p>Admins</p>
+                </div>
+
+            </div>
+
+            <div class="admin-toolbar">
+
+                <h2>User Management</h2>
+
+                <a
+                    href="/admin/users/create"
+                    class="admin-button"
+                >
+                    Create Account
+                </a>
+
+            </div>
+
+            <div class="admin-table-wrapper">
+
+                <table class="admin-table">
+
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {{#each users}}
+
+                            <tr>
+
+                                <td>{{user_name}}</td>
+
+                                <td>{{email}}</td>
+
+                                <td>{{role}}</td>
+
+                                <td>
+
+                                    {{#if isBanned}}
+                                        <span class="status-banned">
+                                            Banned
+                                        </span>
+                                    {{else}}
+                                        <span class="status-active">
+                                            Active
+                                        </span>
+                                    {{/if}}
+
+                                </td>
+
+                                <td>
+
+                                    <a
+                                        href="/admin/users/{{_id}}/edit"
+                                    >
+                                        Manage
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        {{/each}}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <a class="password-back" href="/profile">
+                Back to Profile
+            </a>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

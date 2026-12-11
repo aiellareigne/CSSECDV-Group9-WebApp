@@ -118,6 +118,11 @@
                 <a href="/profile/edit"> Edit </a>
                 <a href="/change-password"> Change Password </a>
                 <a href="/security-question"> Configure Security Question </a>
+                {{#if isAdmin}}
+                    <a href="/admin/users">
+                        Admin Dashboard
+                    </a>
+                {{/if}}
             {{/if}}
 		</div>
 		

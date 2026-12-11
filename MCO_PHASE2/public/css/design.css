@@ -956,3 +956,145 @@ button.submitcomment {
     color: #166534;
     border-radius: 6px;
 }
+
+
+/* ADMIN STYLES*/
+
+.admin-page {
+    padding: 30px;
+    min-height: 100vh;
+    background-color: #f4f5f4;
+    box-sizing: border-box;
+}
+
+.admin-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px;
+    background-color: white;
+    border-radius: 12px;
+}
+
+.admin-stats {
+    display: flex;
+    gap: 15px;
+    margin: 25px 0;
+}
+
+.admin-stat {
+    flex: 1;
+    background-color: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+.admin-stat h2 {
+    color: #00703c;
+    margin: 0;
+    font-size: 32px;
+}
+
+.admin-stat p {
+    margin: 8px 0 0;
+}
+
+.admin-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.admin-button {
+    display: inline-block;
+    background-color: #00703c;
+    color: white;
+    padding: 10px 16px;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.admin-table-wrapper {
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+.admin-table th {
+    background-color: #f4f5f4;
+}
+
+.admin-table a {
+    color: #00703c;
+}
+
+.status-active {
+    color: #166534;
+    font-weight: bold;
+}
+
+.status-banned {
+    color: #b91c1c;
+    font-weight: bold;
+}
+
+.admin-select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: white;
+}
+
+.admin-hint {
+    font-size: 13px;
+    color: #666;
+}
+
+.community-options {
+    margin: 15px 0;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+}
+
+.password-card .community-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0;
+    font-weight: normal;
+}
+
+.password-card .community-option input {
+    width: auto;
+    margin: 0;
+}
+
+.admin-danger-button {
+    width: 100%;
+    background-color: #b91c1c;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.password-card hr {
+    margin: 25px 0;
+    border: none;
+    border-top: 1px solid #ddd;
+}

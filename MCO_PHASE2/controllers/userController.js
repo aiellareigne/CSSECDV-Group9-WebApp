@@ -134,6 +134,7 @@ const showProfile = async (req, res) => {
             user,
             currentUser: user,
             isOwnProfile: true,
+            isAdmin: req.authUser.role === "Admin",
             ...profileData,
             loginActivity
         });

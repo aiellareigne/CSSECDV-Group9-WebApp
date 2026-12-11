@@ -43,3 +43,9 @@ router.get(
 );
 
 module.exports = router;
+
+/* TEST ENDPOOINTS
+localhost:3000/test/admin
+localhost:3000/test/moderator
+localhost:3000/test/authenticated
+*/
