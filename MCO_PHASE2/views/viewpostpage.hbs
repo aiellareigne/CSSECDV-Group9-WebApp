@@ -50,6 +50,7 @@
                 <div class="profoptions">
                     <a href="/profile">Profile</a>
                     <form action="/logout" method="POST">
+                        <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                          <button type="submit">Log Out</button>
                     </form>
                 </div>
@@ -202,6 +203,7 @@
                             class="post-action-form"
                             onsubmit="return confirm('Delete this post?');"
                         >
+                            <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
 
                             <button
                                 type="submit"
@@ -222,7 +224,7 @@
                     action="/submit-comment"
                     method="POST"
                 >
-
+                    <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                     <!-- Reference to the current post -->
                     <input
                         type="hidden"

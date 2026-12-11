@@ -29,6 +29,7 @@
                 method="POST"
             >
 
+                <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                 <label for="role">Account Role</label>
 
                 <select
@@ -101,7 +102,7 @@
                     action="/admin/users/{{targetUser._id}}/ban"
                     method="POST"
                 >
-
+                    <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                     <input
                         type="hidden"
                         name="isBanned"
@@ -127,7 +128,7 @@
                     action="/admin/users/{{targetUser._id}}/ban"
                     method="POST"
                 >
-
+                    <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                     <input
                         type="hidden"
                         name="isBanned"

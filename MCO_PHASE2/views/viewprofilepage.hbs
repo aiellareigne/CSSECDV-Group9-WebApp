@@ -32,6 +32,7 @@
                     <a href="/profile">Profile</a>
                     {{#if user}}
                         <form action="/logout" method="POST">
+                            <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                             <button type="submit">Log Out</button>
                         </form>
                     {{else}}
@@ -169,6 +170,7 @@
                     <!-- Replies Section -->
                     <div class="postcomsec" style="display: none;">
                         <form class="replyform" action="/comment" method="POST">
+                            <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                             <input type="hidden" name="parent_id" value="{{this._id}}">
                             <input class="cbox" type="text" name="textbox" placeholder="What's on your mind?">
                             <button class="submitcomment" type="submit">Comment</button>
@@ -198,6 +200,7 @@
                                     <!-- Nested Replies -->
                                     <div class="postcomsec" style="display: none;">
                                         <form class="replyform" action="/comment" method="POST">
+                                            <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                                             <input type="hidden" name="parent_id" value="{{this._id}}">
                                             <input class="cbox" type="text" name="textbox" placeholder="What's on your mind?">
                                             <button class="submitcomment" type="submit">Comment</button>

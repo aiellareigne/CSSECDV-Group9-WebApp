@@ -26,12 +26,20 @@ const cookieParser = require("cookie-parser");
 const { engine } = require("express-handlebars");
 const fileUpload = require("express-fileupload");
 const path = require("node:path");
+const helmet = require("helmet");
 
 // ==================================================
 // CONFIGURATION IMPORTS
 // ==================================================
 
 const configureSession = require("./config/session");
+
+// ==================================================
+// MIDDLEWARE IMPORTS
+// ==================================================
+
+const {validateInput} = require("./middleware/noSqlProtection");
+const {csrfProtection} = require("./middleware/csrfProtection");
 
 // ==================================================
 // ROUTE IMPORTS
@@ -51,6 +59,21 @@ const adminRoutes = require("./routes/adminRoutes");
 // ==================================================
 
 const app = express();
+
+// ==================================================
+// SECURITY HEADERS
+// ==================================================
+
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            scriptSrc: ["'self'", "'unsafe-inline'"],
+            scriptSrcAttr: ["'unsafe-inline'"],
+            upgradeInsecureRequests: null
+        }
+    },
+    strictTransportSecurity: false
+}));
 
 // ==================================================
 // APPLICATION MIDDLEWARE
@@ -80,12 +103,21 @@ app.use(
 );
 
 // ==================================================
+// INPUT VALIDATION
+// ==================================================
+
+app.use(validateInput);
+
+// ==================================================
 // SESSION CONFIGURATION
 // ==================================================
 
 app.use(configureSession());
 
 app.use(cookieParser());
+
+//CSRF Protection
+app.use(csrfProtection);
 
 // ==================================================
 // HANDLEBARS CONFIGURATION

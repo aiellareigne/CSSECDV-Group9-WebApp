@@ -64,7 +64,7 @@
             {{/if}}
 
             <form action="/security-question" method="POST">
-
+                <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                 <input
                     type="hidden"
                     name="csrfToken"

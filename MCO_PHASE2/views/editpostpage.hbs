@@ -28,7 +28,7 @@
                 action="/post/{{post._id}}/edit"
                 method="POST"
             >
-
+                <input type="hidden" name="_csrf" value="{{@root.globalCsrfToken}}">
                 <label for="post_title">
                     Post Title
                 </label>
