@@ -9,7 +9,9 @@ const bcrypt = require("bcrypt");
 const {
     validatePassword,
     hashPassword,
-    verifyPassword
+    verifyPassword,
+    isPasswordReused,
+    checkPasswordAge
 } = require("../services/passwordService");
 
 // ==================================================
@@ -158,4 +160,24 @@ test("Verifies existing bcrypt cost factor 10 hashes", async () => {
         await verifyPassword(password, oldHash),
         true
     );
+});
+
+// Password history and minimum age checks.
+test("Rejects reuse of current password", async () => {
+    const password = "AnimoMeet123!";
+    const hash = await hashPassword(password);
+    assert.equal(await isPasswordReused(password, hash), true);
+});
+test("Rejects reuse of historical password and accepts a fresh password", async () => {
+    const current = await hashPassword("CurrentPassword123!");
+    const previous = await hashPassword("PreviousPassword123!");
+    assert.equal(await isPasswordReused("PreviousPassword123!", current, [previous]), true);
+    assert.equal(await isPasswordReused("DifferentPassword123!", current, [previous]), false);
+});
+test("Enforces 24-hour minimum password age at boundary", () => {
+    const now = Date.UTC(2026, 0, 2);
+    const day = 24 * 60 * 60 * 1000;
+    assert.equal(checkPasswordAge(new Date(now - day + 1), now).allowed, false);
+    assert.equal(checkPasswordAge(new Date(now - day), now).allowed, true);
+    assert.equal(checkPasswordAge("invalid", now).allowed, false);
 });
