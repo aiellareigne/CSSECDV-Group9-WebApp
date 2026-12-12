@@ -6,6 +6,7 @@ const bcrypt = require("bcrypt");
 
 const SALT_ROUNDS = 12;
 const MIN_PASSWORD_LENGTH = 12;
+const MAX_PASSWORD_LENGTH = 64;
 const MAX_PASSWORD_BYTES = 72;
 const PASSWORD_HISTORY_LIMIT = 3;
 const MIN_PASSWORD_AGE_MS = 24 * 60 * 60 * 1000;
@@ -28,6 +29,12 @@ const validatePassword = (password) => {
     if (password.length < MIN_PASSWORD_LENGTH) {
         errors.push(
             "Password must contain at least 12 characters."
+        );
+    }
+
+    if (password.length > 64) {
+        errors.push(
+            "Password must not exceed 64 characters"
         );
     }
 
